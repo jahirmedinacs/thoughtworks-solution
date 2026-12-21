@@ -76,6 +76,8 @@ Tested all 10 valid-length pairs live on 2026-12-21:
 
 Renumbered on 2026-12-21 before anything was logged: ordered by story, then security and routing. The former `Ñ` candidate is part of candidate 4.
 
+Logged by the human on 2026-12-21 in MarsAir's tracker (`/JahirMedina/issues`), issue number = candidate number: MARSAIR-1 Critical, MARSAIR-2 Critical, MARSAIR-3 High, MARSAIR-4 Critical, MARSAIR-5 Low (a zero discount is no discount), MARSAIR-6 High, MARSAIR-7 Low, MARSAIR-8 High, MARSAIR-9 High, MARSAIR-10 Low.
+
 1. **Story 1 / wording mismatch (`S4`, `TC-US1-08`, D25):** the seats text says `"Seats available! Call now on 0800 MARSAIR to book!"` (extra `"now on"` compared with the acceptance criterion `"Seats available! Call 0800 MARSAIR to book!"`). With a promotional code, the promotional message is inserted inside the sentence, between `"Seats available!"` and `"Call now on…"` (B8). *(Corrected in T213: an earlier note here said `PICK_ALL=1` would catch this through `TC-US1-04`. It cannot: the only trip with seats departs in the past, so it never enters the trips `TC-US1-04` uses. `TC-US1-08` now checks the wording directly.)*
 2. **Story 1 / past departure (`S3`, `B4`, `TC-US1-02`, `TC-US1-03`, `TC-US1-06`):** In December 2026, `July` (past month) is still offered in both dropdowns and `July → December (two years from now)` reports seats available.
 3. **Story 2 / check-digit wraparound (`R4`, `TC-US2-01`..`04`):** Valid promotional codes whose three digits sum to `>= 10` (requiring `mod 10` wraparound, including Story 2's own example `JJ5-OPQ-320` where `5 + 3 + 2 = 10`) are rejected as `"is not valid"`. Codes with digit sum `< 10` (e.g. `AF3-FJK-418`, `AF4-FJK-318`) are accepted.
@@ -149,4 +151,6 @@ A key is `<case ID>` when every test of the case fails, or `<case ID> › <test 
 
 Candidates 9 (reflected HTML injection, pending `TC-NF-04` seam) and 10 (trailing slash) have no running test and need no entry.
 
-**Blocked on the human:** the tracker (`/JahirMedina/issues`) still lists no issues, and every entry needs its tracker bug ID (Principle V). The automation never submits the report form (Principle X). Log candidates 1 to 8, then add one `KNOWN_DEFECTS` entry per key above and re-run the full suite with `PICK_ALL=1`; the expected result is a green run.
+### Run 5: registry in place
+
+The human logged all 10 candidates (MARSAIR-1 to MARSAIR-10; the automation never submits the form, Principle X). `src/data/known-defects.ts` holds the 75 keys above for bugs 1-8. `PICK_ALL=1 mise run demo`: **448 tests, 168 passed, 280 known defects (expected failures), 0 failed, 0 flaky**, so the run is green. Every expected failure carries its `issue` annotation: MARSAIR-1 6, MARSAIR-2 6, MARSAIR-3 76, MARSAIR-4 56, MARSAIR-5 12, MARSAIR-6 30, MARSAIR-7 10, MARSAIR-8 84. When a bug is fixed, its tests pass unexpectedly and turn the run red; `agent:context` then lists them under "known defects passed" so their keys get removed.

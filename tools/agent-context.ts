@@ -112,5 +112,5 @@ function countBugCandidates(path: string): number | null {
 const HANDOFF = 'specs/102-e2e-wiring/exploration.md';
 const candidates = countBugCandidates(HANDOFF);
 console.log(
-  `Active handoff: ${HANDOFF} (${candidates ?? 'no'} live bug candidates) -> T213 src/data/known-defects.ts`,
+  `Bug list: ${HANDOFF} §9 (${candidates ?? 'no'} bugs); registry: src/data/known-defects.ts`,
 );

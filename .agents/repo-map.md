@@ -334,11 +334,59 @@ export function step<This extends HasEvidence, Args extends unknown[], Return>(
  * one per viewport) share a row key.
  * One defect object can be shared by many keys, so a bug's ID and summary are written once.
  * Populate entries ONLY after a human logs the bug in MarsAir's "Report an issue" tracker.
+ *
+ * Bug IDs are the tracker's issue numbers (`MARSAIR-<n>` = /JahirMedina/report/<n>), logged 2026-12-21;
+ * keys derived from the full every-row run triaged in specs/102-e2e-wiring/exploration.md §10.
+ * Bugs 9 (reflected HTML injection) and 10 (trailing-slash 404) have no running test, so no key.
  */
 export type MarsAirDefect = {
   readonly bugId: string;
   readonly summary: string;
 };
+⋮----
+const bug = (n: number, summary: string): MarsAirDefect =>
+⋮----
+// TC-US1-02: bug 2 (whole case)
+⋮----
+// TC-US1-03: bug 2 (whole case)
+⋮----
+// TC-US1-06: bug 2
+⋮----
+// TC-US1-08: bug 1
+⋮----
+// TC-US2-01: bug 3
+⋮----
+// TC-US2-02: bug 3
+⋮----
+// TC-US2-03: bug 3 (whole case)
+⋮----
+// TC-US2-04: bug 3 (whole case)
+⋮----
+// TC-US2-06: bug 5 (whole case)
+⋮----
+// TC-US2-07: bug 4 (whole case)
+⋮----
+// TC-US2-08: bug 4
+⋮----
+// TC-US2-09: bug 4
+⋮----
+// TC-US2-10: bug 4
+⋮----
+// TC-US2-11: bug 4
+⋮----
+// TC-US2-12: bug 4 (whole case)
+⋮----
+// TC-US3-01: bug 6 (whole case)
+⋮----
+// TC-US3-02: bug 6 (whole case)
+⋮----
+// TC-US3-03: bug 7 (whole case)
+⋮----
+// TC-US4-03: bug 8 (whole case)
+⋮----
+// TC-US4-04: bug 8 (whole case)
+⋮----
+// TC-US4-06: bug 8
 ```
 
 ## File: src/data/promo-codes.ts

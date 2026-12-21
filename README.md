@@ -2,7 +2,7 @@
 
 Automated tests for MarsAir, the Thoughtworks QA exercise application, written in TypeScript with Playwright and run through mise and containers. Every expected result comes from a written baseline case or a domain oracle, and every test traces back to a user story.
 
-**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The first live runs are triaged (`T213`): 10 bug candidates, every failure mapped to one, with registry keys ready in `specs/102-e2e-wiring/exploration.md` §10; the entries in `src/data/known-defects.ts` wait for the human to log each bug and supply its tracker ID. Remaining after that: report merge/publish and CI workflows.
+**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The live runs are triaged (`T213`): 10 bugs, logged in MarsAir's tracker as MARSAIR-1 to MARSAIR-10 (`specs/102-e2e-wiring/exploration.md` §9–§10), and every failing test is registered in `src/data/known-defects.ts`, so the full every-row run is green: 448 tests, 168 passed, 280 known defects, 0 failures. Remaining: report merge/publish and CI workflows.
 
 ## Quick start
 
@@ -127,7 +127,7 @@ Every path below exists unless it says "planned", in which case it names the tas
         - `trips.ts`: the dropdown labels, all 36 pairs and their groups, `PROMO_TRIP`.
         - `site-pages.ts`: the pages that count as "the site" and the two viewports.
         - `random.ts`: seeded randomness (`mulberry32`, `seededStream`, `sample`, `pickFrom`).
-        - `known-defects.ts`: the registry of failing tests and their logged MarsAir bug IDs (initially empty until triage in `102` T213).
+        - `known-defects.ts`: the registry of failing tests and their logged MarsAir bug IDs (MARSAIR-1 to MARSAIR-8; 75 keys, 102 T213).
     - `core/`: `evidence.ts` (`EvidenceRecorder` port and `NullEvidenceRecorder`) and `step.ts` (`@step` decorator).
     - `capabilities/`: role-based page/component objects and screenshot recorder (`ui/`, 102 T206); planned HTTP layer (`api/`, 102 T214).
     - `flows/`: `SearchFlow` and `NavigationFlow` (commands decorated with `@step`, never assert).
