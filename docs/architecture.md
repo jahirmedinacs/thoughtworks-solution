@@ -14,7 +14,7 @@ The suite tests MarsAir, the Thoughtworks QA exercise app, at lead-consultant sc
 Principles that every later section follows:
 
 1. **SOLID and design patterns throughout; KISS wherever it costs no coherence.**
-2. **Dockerized from day one:** laptops and CI run the same images on the same internal network.
+2. **Dockerized from day one:** laptops and CI run the same images on the same private Docker network.
 3. **One source of truth per concern:** the lockfile for the Playwright version, mise for tools and tasks, baseline cases for expectations, the repository for memory.
 4. **Ready for, not built for:** future capabilities (BrowserStack, non-functional tests, code RAG) get a defined seam and a placeholder, not an implementation.
 5. **Expectations belong to the spec:** no code, person or agent changes what a test expects without changing its baseline case.
@@ -22,12 +22,12 @@ Principles that every later section follows:
 
 ## Architecture at a glance
 
-Three containers on one internal Docker network carry the whole suite: the runner, the real-browser farm and the coding agents’ tools.
+Three containers on one private Docker bridge network carry the whole suite: the runner, the real-browser farm and the coding agents’ tools.
 
 ```mermaid
 flowchart LR
   entry["Laptop or CI<br/>mise run test:quick<br/>mise run test:real"]
-  subgraph net["Internal Docker network, no published ports"]
+  subgraph net["Private Docker bridge network<br/>no published ports, outbound access only"]
     runner["runner<br/>tests, fixtures, flows, queries<br/>bundled Chromium + Firefox, API tests"]
     farm["farm<br/>real Chrome, real Edge, Playwright Firefox<br/>playwright run-server, port 3000"]
     tools["tools (coding agents)<br/>Serena, Spec Kit, Playwright MCP<br/>no secrets mounted"]
@@ -67,15 +67,18 @@ mise is the only toolchain manager and task runner: it pins every tool, loads th
 | `test:quick` | API tests plus bundled Chromium and Firefox in the runner | Local, `ci.yml` |
 | `test:real` | Real Chrome, real Edge and Playwright Firefox through the farm, which it starts and stops | Local, `nightly.yml` |
 | `test:nightly` | `test:real` with `PICK_ALL=1`, so every dataset row runs | `nightly.yml` |
+| `demo`, `demo:clean` | Blank-state run in the runner (clears `reports/` but keeps the Allure history), then the Allure report; `demo:clean` first removes the suite's Docker resources and rebuilds the runner | Local |
 | `check:types`, `check:trace`, `check:lint`, `check:arch`, `check:unused`, `check:harness`, `check:assertions` | The static checks | Static gate, agents, git hook |
 | `ci:static`, `ci:merge` | Every check; then static gate, images, quick lane and report in order | `ci.yml` |
 | `pre-commit` | `agent:check`, `check:trace`, `check:assertions` | Git hook from `mise generate git-pre-commit` |
 | `report:merge`, `report:publish` | Merge shards, traceability, overview, Allure 3; publish to `gh-pages` | CI report and publish jobs |
+| `report:allure`, `report:open` | Build and open the Allure 3 report from local results | Local |
 | `image:build`, `farm:up`, `farm:down`, `farm:versions` | Build the images with `PW_VERSION` from the lockfile; run and inspect the farm | Local, CI |
+| `net:up`, `net:check`, `container:nuke` | Create and verify the suite network; remove only `<CONTAINER_PREFIX>-*` resources | Local, CI |
 | `data:promo` | Regenerate the promotional-code dataset | Local |
-| `agent:specify`, `agent:check`, `agent:map`, `agent:sync`, `agent:context`, `agent:guard`, `agent:verify` | The agent harness (see Agent context and harness) | Agents, hooks |
+| `agent:specify`, `agent:check`, `agent:map`, `agent:sync`, `agent:mcp`, `agent:context`, `agent:guard`, `agent:verify` | The agent harness, including the local headed Playwright MCP (see Agent context and harness) | Agents, hooks |
 
-`mise tasks ls` lists all 31; a task not built yet exits 1 naming its ID in `specs/101-toolchain/tasks.md`.
+`mise tasks ls` lists all 38; the inner task `pw:test` is hidden and runs inside the runner; a task not built yet exits 1 naming its ID in `specs/101-toolchain/tasks.md`.
 
 ## Containers, browsers and lanes
 
@@ -90,7 +93,7 @@ Three images built from one Containerfile share the official Playwright base, so
 
 - **Version source:** `mise run image:build` reads the Playwright version from the lockfile and passes it as `PW_VERSION`, so the image tag never needs syncing by hand.
 - **Run settings:** `init`, `ipc: host`, non-root `pwuser` plus the seccomp profile, which keeps Chromium’s sandbox on.
-- **Network:** every container joins one internal Docker network and no port is published. The runner reaches the farm at `ws://farm:3000/<path>`.
+- **Network:** every container joins one private Docker bridge network and no port is published. The network is named `<CONTAINER_PREFIX>-net` and keeps outbound access, which the tests need to reach MarsAir; it must not be created with Docker's `--internal` flag, and `net:check` fails if it is (D22). `net:up` creates it as a labelled bridge, every run in the runner calls it first, and Compose joins it as an external network. Images and containers carry the same prefix (`<CONTAINER_PREFIX>-runner`, `<CONTAINER_PREFIX>-farm`), so `container:nuke` removes only the suite's own resources. The runner reaches the farm at `ws://farm:3000/<path>`.
 - **Local app caveat:** in farm mode `localhost` means the farm container; a locally hosted app is reached through `host-gateway`.
 - **Compose profiles:** `quick` starts the runner; `real` adds the farm. The runner’s dependency on the farm is optional (`required: false` plus a health check).
 - **Farm freshness:** rebuilt nightly to pick up the latest stable Chrome and Edge, and on any merge that changes the lockfile, Containerfile or Compose file. Browser versions are recorded in every report.
@@ -319,7 +322,7 @@ A coding agent gets four layers of context, one job each, plus a harness that de
   - After an edit: `agent:check`, scoped to the changed file, plus that file’s map entry.
   - When the agent says it is done: `agent:verify` runs the full checks and the affected tests, and keeps the agent working while anything fails.
   - Agents without hooks: the same tasks run in the git hook (`pre-commit` task, written by `mise generate git-pre-commit`) and in CI.
-- **Sandbox:** the agent works in a `tools` container on the internal network, with no secrets mounted; deny rules for protected paths are backed by hooks and git gates.
+- **Sandbox:** the agent works in a `tools` container on the suite's private network, with no secrets mounted; deny rules for protected paths are backed by hooks and git gates.
 - **Playwright test agents** (`init-agents`): treated as generated files and never hand-edited; project rules live in `AGENTS.md` and the constitution. The planner writes into the Spec Kit feature folder, the generator writes tests through the project fixtures via the seed test, and the healer may change locators only.
 - **Assertion integrity:** enforced for agents exactly as for people (see Test design).
 - **One memory:** the repository itself (`docs/decisions.md`, the constitution in `.specify/memory/`), never tool-private memories.

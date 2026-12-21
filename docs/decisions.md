@@ -66,4 +66,5 @@ The one place where data crosses from the target app into the engine is the know
 - **D25, cases that forbid seats:** a case that forbids a seats message checks for any part of it in any wording, so a reworded message cannot make it pass.
 - **D13, keys:** a registry key is a case ID, when every test of the case fails, or `<case ID> › <test title>` for one row. A bare title is not a key, because titles repeat across cases.
 - **D4, runner image:** every run in the runner rebuilds its image first, so a run can never test older code than the working tree.
+- **D4, network wording:** "internal" in D4 means private to the suite, not Docker's `--internal` flag. The network is a bridge with outbound access and no published ports (D22).
 - **D14, evidence folders and missing screenshots:** `<variant>` ends with a short hash of the full title path (the first 8 hex characters of its SHA-1), so data-driven rows never share a folder; a screenshot that cannot be taken is recorded as an `evidence-missing` test annotation instead of being skipped silently.
