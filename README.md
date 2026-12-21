@@ -2,7 +2,7 @@
 
 Automated tests for MarsAir, the Thoughtworks QA exercise application, written in TypeScript with Playwright and run through mise and containers. Every expected result comes from a written baseline case or a domain oracle, and every test traces back to a user story.
 
-**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The first live runs are triaged (`T213`): 11 bug candidates, every failure mapped to one, with registry keys ready in `specs/102-e2e-wiring/exploration.md` §10; the entries in `src/data/known-defects.ts` wait for the human to log each bug and supply its tracker ID. Remaining after that: report merge/publish and CI workflows.
+**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The first live runs are triaged (`T213`): 10 bug candidates, every failure mapped to one, with registry keys ready in `specs/102-e2e-wiring/exploration.md` §10; the entries in `src/data/known-defects.ts` wait for the human to log each bug and supply its tracker ID. Remaining after that: report merge/publish and CI workflows.
 
 ## Quick start
 
@@ -19,6 +19,52 @@ mise tasks ls                # all 38 visible tasks, each with a one-line descri
 ```
 
 Replay any run exactly: `TEST_SEED=<seed> TEST_TODAY=<yyyy-mm-dd> mise run test:list`. Run every dataset row instead of a sample: `PICK_ALL=1`.
+
+## Tasks
+
+Every action is a mise task (`mise run <task>`; `mise tasks ls` prints the same list). A task marked "planned" fails loudly with the plan ID that builds it.
+
+- **Setup**
+    - `deps`: install the libraries exactly as `package-lock.json` pins them.
+    - `doctor`: check toolchain parity (Node major, installed Playwright and image Playwright against the lockfile).
+- **Static checks**
+    - `check:types`: strict type check of `src`, `tools` and `tests`.
+    - `check:lint`: ESLint with typescript-eslint and eslint-plugin-playwright.
+    - `check:arch`: layer and engine/target-app rules with dependency-cruiser.
+    - `check:unused`: unused files and exports with knip.
+    - `check:trace`: every case has tests, every test tag names a case, assumption tags match.
+    - `check:assertions`: a changed or removed `expect` needs a changed baseline case.
+    - `check:harness`: the repo map and rendered agent files match their sources.
+    - `ci:static`: every `check:*` task.
+    - `pre-commit`: fast agent checks, traceability and assertion integrity; the git hook that runs it is planned (101 T128).
+- **Tests**
+    - `test:list`: list the tests a run would collect, no browsers needed (honours `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`).
+    - `test:quick`: bundled Chromium and Firefox in the runner container; rebuilds the runner image first, so it never tests stale code. Pass Playwright flags after `--`, e.g. `-- --grep @TC-US1-08`.
+    - `test:real`: real Chrome, real Edge and Playwright Firefox through the farm (planned, 101 T118).
+    - `test:nightly`: every dataset row (`PICK_ALL=1`) on the real-browser lane (needs `test:real`).
+    - `demo`: blank-state run in the runner container: clears `reports/` except the Allure history (`history.jsonl`), runs the quick lane and builds the Allure report.
+    - `demo:clean`: removes every `<CONTAINER_PREFIX>-*` Docker resource, rebuilds the runner, then runs `demo`.
+- **Containers and network**
+    - `net:up`, `net:check`: create and health-check the isolated `<CONTAINER_PREFIX>-net` bridge (outbound access, prefix rule, zero published ports).
+    - `image:build`: build the runner and farm images (`-- runner` builds one).
+    - `farm:up`, `farm:down`, `farm:versions`: start, stop and report the browser farm.
+    - `container:nuke`: remove every `<CONTAINER_PREFIX>-*` container, volume, image and the network.
+- **Reports**
+    - `report:allure`: generate the Allure 3 report from `reports/allure-results` and print evidence parity.
+    - `report:open`: generate and open the Allure report on `127.0.0.1`.
+    - `report:merge`: merge shard results, traceability, Allure and evidence linkage (planned, 101 T119).
+    - `report:publish`: publish reports and history to `gh-pages` (planned, 101 T126).
+    - `ci:merge`: the merge-to-main pipeline: static gate, images, quick lane, report (stops at `report:merge` until 101 T119).
+- **Data**
+    - `data:promo`: regenerate the promotional-code dataset (deterministic, self-checked).
+- **Coding agents**
+    - `agent:context`: session-start summary (harness sync, task progress, last results, handoff).
+    - `agent:check`: fast checks after an edit (types, lint, layer rules).
+    - `agent:map`: regenerate `.agents/repo-map.md` (settings in `repomix.config.json`).
+    - `agent:sync`: render the MCP and agent configs from `.agents/mcp.json`.
+    - `agent:mcp`: local headed Playwright MCP, no Docker (see below).
+    - `agent:specify`: the Spec Kit CLI, pinned by `SPEC_KIT_REF`.
+    - `agent:guard`, `agent:verify`: tool-call guard and finish gate for agents (planned, 101 T123 and T124).
 
 ## Playwright MCP (local element exploration, no Docker)
 
@@ -165,7 +211,7 @@ Engine files never import target-app files. The known-defects registry is the on
 | Change how dates and labels are read | `src/domain/schedule.ts` and `specs/001-search-flow/interpretation.md` | `mise run test:list`, `mise run check:trace` |
 | Change which pages count as "the site" | `src/data/site-pages.ts` and assumption C2 in `specs/003-home-navigation/interpretation.md` | `mise run test:list` |
 | Add a test case | A case file in `specs/<feature>/cases/` and a test carrying its `TC-` tag | `mise run check:trace` |
-| Mark a failing test as a known defect | Log the bug in the app's tracker, then add it to `src/data/known-defects.ts`, keyed by case ID or, when only some rows of a case fail, by exact test title | The suite |
+| Mark a failing test as a known defect | Log the bug in the app's tracker, then add it to `src/data/known-defects.ts`, keyed by `<case ID>` when every test of the case fails, or by `<case ID> › <test title>` for one row (a bare title is not a key) | The suite |
 | Change a locator | `src/capabilities/ui/`; specs stay untouched | The suite |
 | Run more or fewer samples | `pick` in the generator or the sample size in a spec; `PICK_ALL=1` runs everything | `mise run test:list` |
 | Pin a tool or a library | Tools: `mise.toml`. Libraries: `npm install --save-exact` | `mise install` or `mise run deps`, then `mise run doctor` |

@@ -168,7 +168,7 @@ Conventions:
 - Locators are role-based and private to capabilities; raw CSS or XPath and fixed waits are rejected by `eslint-plugin-playwright`.
 - No `BasePage` class: shared behaviour comes from composed components.
 - No separate unit-test layer for suite code (KISS): strict types, Zod, linters, dependency rules and the harness gates carry correctness.
-- TypeScript 7 has no `baseUrl`: path aliases are relative (`"@domain/*": ["./src/domain/*"]`).
+- Path aliases are relative (`"@domain/*": ["./src/domain/*"]`) with no `baseUrl`, which TypeScript 7 rejects; the suite pins TypeScript 6.0.3 until its linters support 7 (D23).
 - Relative imports inside a layer carry the `.ts` extension, as Node's type stripping requires; imports across layers use the aliases, which tsc and Playwright resolve from tsconfig `paths`. Plain Node does not read `paths`, so scripts in `tools/` import only `src/domain/*` and `src/data/random.ts`, whose imports are all relative (enforced by `check:arch`).
 - JSON imports declare `with { type: 'json' }`, as ES modules require.
 - Specs depend only on the shapes in `src/fixtures/contracts.ts`; until a fixture is wired, it fails loudly with its own name, so no spec can pass by accident.
@@ -235,6 +235,7 @@ The only evidence is a screenshot after every step of every test, stored in its 
 - The `@step` decorator wraps each flow method in `test.step`. Inside that step’s callback, a `finally` block calls the injected `EvidenceRecorder`, so a failing step is captured too; that screenshot becomes the bug evidence.
 - API tests receive a Null Object recorder, so no code checks whether a page exists.
 - Format: JPEG, full page, to keep size reasonable when every step is captured.
+- A screenshot that cannot be taken (closed page or any error) never throws, because capture runs in `finally` and must not replace the step's own error; it is recorded as an `evidence-missing` test annotation instead.
 
 **Storage**
 
@@ -242,7 +243,7 @@ The only evidence is a screenshot after every step of every test, stored in its 
 reports/evidence/<case-id>/<variant>/<project>/attempt-<n>/<NN>-<step>.jpg
 ```
 
-- Grouped by the test’s primary case ID, so evidence lines up with traceability and bug IDs; `<variant>` separates data-driven rows; `attempt-<n>` keeps a retry from overwriting the first attempt.
+- Grouped by the test’s primary case ID, so evidence lines up with traceability and bug IDs; `<variant>` separates data-driven rows and ends with a short hash of the full title path (the first 8 hex characters of its SHA-1), so rows with long, similar titles never share a folder; `attempt-<n>` keeps a retry from overwriting the first attempt.
 - All generated output lives under `reports/`, which git ignores; Playwright’s `outputDir` points there too, so the repository root stays clean.
 - The same case’s screenshots from Chrome, Edge and Firefox sit side by side, a lightweight check of the requirement that the site looks similar across browsers.
 

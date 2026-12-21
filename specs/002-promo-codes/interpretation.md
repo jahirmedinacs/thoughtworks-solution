@@ -41,7 +41,7 @@ Tests in TC-US2-04 expect these codes to be **accepted**, because that is what t
 - **Single defect:** every invalid code breaks exactly one rule, so a failure points at one rule. Its three digits also add up to 9 or less, so its check digit never wraps: how the application handles wraparound (TC-US2-03) can never decide an invalid code's result. Before this, about two thirds of the invalid codes needed a wraparound and the live app rejected them for that reason alone, so those tests passed without testing their own rule.
 - **Self-check:** each code is built by intent and re-judged by the oracle; any disagreement or duplicate aborts generation.
 - **Per run:** each sub-scenario draws a seeded random sample (`pick`). The seed is set once per run (`TEST_SEED`), shared by all workers, and recorded as a test annotation; titles exclude it so Allure history follows each code across runs. Replay a run with `TEST_SEED=<seed>`. Nightly runs set `PICK_ALL=1` to run every code.
-- **Search used:** one fixed trip with seats (`src/data/trips.ts`), so only the promotional message varies.
+- **Search used:** one fixed trip with seats (`src/data/trips.ts`), so only the promotional message varies. This is the only trip that shows seats, and it departs in the past (Story 1, B4): if that defect is fixed, the promo tests and TC-US1-08 need another trip with seats. Question for the stakeholder: can tests control availability?
 
 | Case | Sub-scenarios | Codes | Picked per run | Expected | Tags |
 | --- | --- | --- | --- | --- | --- |

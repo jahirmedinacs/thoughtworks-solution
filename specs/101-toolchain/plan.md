@@ -57,7 +57,7 @@ repomix.config.json     the repo map's only settings, read by agent:map and chec
 .mcp.json               rendered MCP config for Claude Code and generic MCP clients
 .vscode/mcp.json        rendered MCP config for VS Code / Copilot / Antigravity
 .claude/settings.json   rendered Claude Code MCP and protected-paths settings
-Containerfile           multi-stage Playwright base, runner and farm images
+Containerfile           multi-stage Playwright base, runner and farm images; every run in the runner (test:quick, demo, runner:exec) rebuilds the runner image first, so it never tests stale code
 .dockerignore           keeps node_modules, reports, MasterDocs and .git out of build context
 compose.yaml            quick and real profiles on external <CONTAINER_PREFIX>-net, zero published ports
 ```

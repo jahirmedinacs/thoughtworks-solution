@@ -6,7 +6,8 @@
  * package-lock.json, and never touches Docker resources outside that prefix.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 
 const LABEL_KEY = 'com.suite.prefix';
 const PREFIX_PATTERN = /^[a-z0-9][a-z0-9_-]{1,39}$/;
@@ -226,14 +227,22 @@ function farmVersions(prefix: string): void {
 function runInRunner(prefix: string, cmdArgs: readonly string[]): number {
   mkdirSync('reports', { recursive: true });
   upNetwork(prefix);
+  // The image holds src/, tests/ and specs/: rebuild first so a run never tests older code than
+  // the working tree (D4). Docker's layer cache keeps an unchanged build to seconds.
+  buildImages(prefix, ['runner']);
   const env = composeEnv(prefix);
   const args = ['compose', '--profile', 'quick', 'run', '--rm', 'runner', ...cmdArgs];
   return dockerStream(args, env);
 }
 
+/** Allure 3 history (allurerc.mjs `historyPath`): the one file under reports/ a blank-state run keeps. */
+const KEPT_REPORT_FILES = new Set(['history.jsonl']);
+
 function runDemo(prefix: string, extraArgs: readonly string[]): void {
-  rmSync('reports', { recursive: true, force: true });
   mkdirSync('reports', { recursive: true });
+  for (const entry of readdirSync('reports')) {
+    if (!KEPT_REPORT_FILES.has(entry)) rmSync(join('reports', entry), { recursive: true, force: true });
+  }
   const testCode = runInRunner(prefix, ['mise', 'run', 'pw:test', ...(extraArgs.length > 0 ? ['--', ...extraArgs] : [])]);
   spawnSync('mise', ['run', 'report:allure'], { stdio: 'inherit' });
   console.log(`demo: finished (exit ${testCode}). Open Allure report with: mise run report:open`);

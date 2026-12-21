@@ -6,7 +6,9 @@
  *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
  * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
  *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
- *   annotation, without importing any target-app data here (D13, D21).
+ *   annotation, without importing any target-app data here (D13, D21). A key is
+ *   `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case), where the
+ *   case ID is the primary one; a bare title is never a key, because titles repeat across cases.
  */
 import { test as base, expect } from '@playwright/test';
 import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
@@ -48,7 +50,7 @@ export const test = base.extend<EngineFixtures>({
   applyKnownDefects: [
     async ({ knownDefects }, use, testInfo) => {
       const caseId = primaryCaseId(testInfo.tags);
-      const entry = knownDefects[testInfo.title] ?? (caseId ? knownDefects[caseId] : undefined);
+      const entry = caseId ? (knownDefects[`${caseId} › ${testInfo.title}`] ?? knownDefects[caseId]) : undefined;
       if (entry) {
         testInfo.annotations.push({
           type: 'issue',

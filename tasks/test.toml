@@ -24,7 +24,7 @@ env = { PICK_ALL = "1" }
 run = "mise run test:real" # a nested mise run inherits this task's env; depends would not
 
 ["demo"]
-description = "Blank-state test run in runner container (clears reports/, runs test:quick, builds Allure report; pass Playwright flags after --)"
+description = "Blank-state test run in runner container (clears reports/ except Allure history.jsonl, runs test:quick, builds Allure report; pass Playwright flags after --)"
 run = "node tools/container.ts demo"
 
 ["demo:clean"]

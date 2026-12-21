@@ -33,7 +33,7 @@ A planned mise task prints its ID from this file and exits 1 until its task here
 
 ## Phase 4: Reporting
 
-- [ ] T119 `report:merge`: merge blob reports, traceability gate, overview, Allure 3 with `history.jsonl`, evidence linkage check
+- [ ] T119 `report:merge`: merge blob reports, traceability gate, overview, Allure 3 with `history.jsonl`, evidence linkage check; fails on any `evidence-missing` annotation
 
 ## Phase 5: Agent harness
 

@@ -13,6 +13,6 @@ tags: ["@US1", "@TC-US1-06", "@assumption-B4"]
 
 - **Given** a trip of valid length whose departure month has passed,
 - **When** the search is submitted,
-- **Then** the result never says seats are available.
+- **Then** the result shows no part of the seats-available message, in any wording (its "Seats available!" opening or its "0800 MARSAIR" phone number).
 
 Interpretation: `specs/001-search-flow/interpretation.md`.

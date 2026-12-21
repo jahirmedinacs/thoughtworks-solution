@@ -7,7 +7,7 @@
  */
 import { test, expect, runContext } from '@fixtures/e2e';
 import { expectedOptions } from '@domain/schedule';
-import { seatVerdictOf, seatsMessageIsExact } from '@domain/search-outcome';
+import { seatVerdictOf, seatsMessageIsExact, showsSeatsMessage } from '@domain/search-outcome';
 import { pickFrom, seededStream } from '@data/random';
 import { HOME_PAGE } from '@data/site-pages';
 import { PROMO_TRIP, incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
@@ -64,7 +64,7 @@ test.describe('US1 · past departures are never available', { tag: ['@US1', '@TC
   for (const trip of pickFrom(pastTrips, 2, rand, runContext.pickAll)) {
     test(`${trip.departing} → ${trip.returning}`, { annotation: [today, seed] }, async ({ search, outcome }) => {
       await search.forTrip(trip);
-      expect(seatVerdictOf((await outcome.read()).text)).not.toBe('available');
+      expect(showsSeatsMessage((await outcome.read()).text)).toBe(false);
     });
   }
 });
@@ -73,7 +73,7 @@ test.describe('US1 · an incomplete search never reports seats', { tag: ['@US1',
   for (const trip of pickFrom(incompleteTrips, 2, rand, runContext.pickAll)) {
     test(`${trip.departing} → ${trip.returning}`, { annotation: seed }, async ({ search, outcome }) => {
       await search.forTrip(trip);
-      expect(seatVerdictOf((await outcome.read()).text)).not.toBe('available');
+      expect(showsSeatsMessage((await outcome.read()).text)).toBe(false);
     });
   }
 });

@@ -33,7 +33,7 @@ Explore the live app first and record what the contracts need, then implement on
 | queries | `src/queries/search-form-query.ts`, `search-outcome-query.ts`, `layout-query.ts`, `location-query.ts` | The four query contracts |
 | fixtures | `src/fixtures/base.ts` (exists; engine) | Add the `evidence` fixture (screenshot recorder), the `knownDefects` option (empty by default) and the automatic fixture that applies it |
 | fixtures | `src/fixtures/e2e.ts` (exists; MarsAir) | Extends `base.ts`; replace `notWiredYet` with flows and queries; set `knownDefects` from `src/data/known-defects.ts` |
-| data | `src/data/known-defects.ts` | Registry: primary case ID or test title to bug ID |
+| data | `src/data/known-defects.ts` | Registry: `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case) to bug ID; the case ID is the primary one, and a bare title is not a key |
 | platform | `src/platform/reporters.ts`, `src/platform/projects.ts` | Reporter composer; lane composer (bundled, farm, BrowserStack Null Object) |
 | root | `allurerc.mjs` | Allure 3 config with `historyPath` |
 
