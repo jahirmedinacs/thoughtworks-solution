@@ -319,6 +319,72 @@ What this design buys:
 - **Tests read like the cases.** A test names a trip or a code and an expected verdict; it holds no locators and no waits.
 - **The engine is reusable.** Each file is marked as either generic engine or MarsAir-specific, and engine files never import MarsAir files.
 
+## The tooling around the tests
+
+The tests are one part of the suite. The rest is tooling that keeps the tests, the documents and the code in step, so that a change made by a person or by an AI assistant cannot quietly break a rule. Each tool has one job.
+
+```{=latex}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  box/.style={draw=black!55, rounded corners=2pt, fill=white, align=center, text width=30mm, minimum height=11mm, inner sep=3pt},
+  inbox/.style={box, fill=blue!6},
+  outbox/.style={box, fill=green!8},
+  planbox/.style={box, dashed, draw=black!45, text=black!65},
+  arr/.style={-{Stealth[length=2mm]}, draw=black!70, semithick},
+  parr/.style={arr, dashed, draw=black!45},
+  lbl/.style={font=\scriptsize, text=black!75, align=center, fill=white, inner sep=1.5pt}]
+  \node[inbox] (const) at (0,6.4)  {\textbf{Constitution}\\{\scriptsize ten rules every change follows}};
+  \node[inbox] (spec)  at (0,4.7)  {\textbf{Spec Kit}\\{\scriptsize story, cases, plan, tasks}};
+  \node[inbox] (agents) at (0,3.0) {\textbf{AGENTS.md}\\{\scriptsize where things are, what not to do}};
+  \node[inbox] (map)   at (0,1.3)  {\textbf{Repo map}\\{\scriptsize every file and symbol (Repomix)}};
+  \node[box] (change) at (5.3,3.85) {\textbf{A change}\\{\scriptsize by a person or an AI assistant}};
+  \node[box] (gate)  at (10.4,5.1) {\textbf{Static checks}\\{\scriptsize types, lint, layers, unused code, traceability, assertions, harness}};
+  \node[box] (tests) at (10.4,2.6) {\textbf{Tests in the runner}};
+  \node[outbox] (main) at (14.6,3.85) {\textbf{Commit}\\{\scriptsize only when everything passes}};
+  \node[planbox] (hooks) at (5.3,1.0) {Assistant hooks and git hook\\{\scriptsize planned}};
+  \draw[arr] (const) -- (change);
+  \draw[arr] (spec) -- (change);
+  \draw[arr] (agents) -- (change);
+  \draw[arr] (map) -- (change);
+  \draw[arr] (change) -- node[lbl,above,sloped]{\texttt{pre-commit}} (gate);
+  \draw[arr] (change) -- node[lbl,below,sloped]{\texttt{demo}} (tests);
+  \draw[arr] (gate) -- (main);
+  \draw[arr] (tests) -- (main);
+  \draw[parr] (hooks) -- node[lbl,right]{run the same checks} (change);
+\end{tikzpicture}
+\caption{What guides a change (blue) and what checks it before it is committed. Dashed: planned, not built.}
+\end{figure}
+```
+
+**What guides a change**
+
+- **Constitution** (`.specify/memory/constitution.md`): ten principles that outrank every other document, such as "expectations belong to the spec" and "known defects are marked, never hidden". Each principle names the check that enforces it.
+- **Spec Kit:** GitHub's method for specification-driven work. Each story is a feature folder (`specs/001-search-flow` and so on) with the story as written, my interpretation, and one file per test case. The suite itself is described the same way (`specs/101-toolchain`, `specs/102-e2e-wiring`), with a plan and a numbered task list; a task that is not built yet fails with its task ID instead of pretending to work.
+- **AGENTS.md:** a one-page routing table for AI coding assistants: what to read first, which command does what, which folder holds which layer, and the rules that fail the build.
+- **Repo map** (`.agents/repo-map.md`): a compressed list of every file and every exported function, built by Repomix with Tree-sitter, so an assistant finds code without reading the whole repository. Its settings are in `repomix.config.json`; it depends only on the source files, so the same code always gives the same map.
+- **Decision log** (`docs/decisions.md`): every design decision with its date and reason. The repository is the only memory: no decision lives in a chat or a tool.
+
+**What checks a change**
+
+| Check | Tool | What it catches |
+|----------|---------------|-----------------------------------|
+| `check:types` | TypeScript, strict mode | Type errors in tests, code and scripts |
+| `check:lint` | ESLint with the Playwright plugin | Locators outside page objects, raw CSS or XPath, fixed waits, `test.fail()` in a test file |
+| `check:arch` | dependency-cruiser | An import that points up the layers, or engine code that imports MarsAir code |
+| `check:unused` | knip | Files and exports that nothing uses |
+| `check:trace` | Script in `tools/` | A test without a case, a case without a test, a tag that names no case |
+| `check:assertions` | Script in `tools/` | An expectation changed without a change to its test case |
+| `check:harness` | Script in `tools/` | A repo map or assistant settings file that no longer matches its source |
+
+- **One command per moment:** `mise run agent:check` after an edit, `mise run pre-commit` before a commit, `mise run ci:static` for everything.
+- **Assistant settings come from one source:** `.agents/mcp.json` lists the tools an assistant may use and the generated files it must not edit. `mise run agent:sync` writes the settings files that each assistant reads (`.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`); for Claude Code, the protected files become deny rules.
+- **The assistant can see the application:** `mise run agent:mcp` starts a Playwright MCP server, a browser an assistant can drive. I used it for the read-only exploration of MarsAir.
+- **Session start:** `mise run agent:context` prints what to read, whether the generated files are in sync, the progress of each task list and the result of the last run.
+- **Planned:** hooks that run `agent:guard` before an assistant acts and `agent:verify` before it may say it is done, a git hook that runs `pre-commit`, and a separate container for assistants. Until then, the same checks run by hand before every commit.
+
 ## Rules that the tools enforce
 
 | Rule | Enforced by |
@@ -376,15 +442,17 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | ID | Stands for | Example and meaning |
 |--------|---------------|-----------------------------|
 | US1 to US4 | User Story | US2 is the second story of the problem definition, promotional codes. |
-| S, R, N, RD | A rule taken from a story's text | S1 to S5 belong to US1, R1 to R6 to US2, N1 to N3 to US3, and RD1 to US4. R4 is the check-digit rule. |
-| Q1, Q2 | A non-functional requirement from the backstory | Q1: the site looks similar across common browsers. |
-| A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4 (the dates), C1 to C4 to US3. Each has a question in @sec-questions. |
+| S, R, N, RD | A rule taken word for word from a story. The letter names the story's subject: **S**earch (US1), promotion **R**ules (US2), **N**avigation (US3), **R**eturn **D**ates (US4) | S1 to S5, R1 to R6, N1 to N3, RD1. R4 is the check-digit rule. |
+| Q1, Q2 | A **Q**uality requirement (non-functional) from the backstory | Q1: the site looks similar across common browsers. |
+| A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4, C1 to C4 to US3. Each has a question in @sec-questions. |
 | TC-US*n*-*nn* | Test Case of a user story | TC-US2-03 is test case 03 of US2. An ID is never reused. |
 | TC-NF-*nn* | Test Case for a Non-Functional requirement | TC-NF-01 is the accessibility case, deferred. |
 | D1 to D25 | Design decision, in `docs/decisions.md` | D25: customer-facing text is binding. |
 | Issue *n* | Issue number *n* in the application's tracker | Issue 3 is written MARSAIR-3 in the code and in the test report. |
 | T*nnn* | Task in the suite's own build plan | T118 is the planned lane with real Chrome and Edge. |
 
+- **Why the assumption letters are not in story order:** they are lettered in the order the groups were written, not by story. The promotional-code rules were interpreted first (decision D17), so they took A. The date rules came next and took B; they cover two stories, US1 and US4, because both depend on the same reading of the month labels, so a per-story letter would have split one set of assumptions in two. The navigation rules came last and took C. IDs are never renumbered, so that a test tag or a bug report written earlier keeps pointing at the same assumption.
+- **Rules versus assumptions:** a rule (S, R, N, RD) quotes the story and cannot be questioned by a test; an assumption (A, B, C) is my reading and can change when the stakeholder answers.
 - **In the code:** a test carries its IDs as tags, for example `@US1`, `@TC-US1-08` and `@assumption-B8`.
 - **Words used in a special sense** are explained in the glossary, @sec-glossary.
 
