@@ -48,6 +48,7 @@ tools/container.ts      virtual network, prefix/port sanity check and scoped nuk
 tools/check-assertions.ts assertion integrity gate (expect diffs vs baseline cases)
 tools/agent-sync.ts     renders .mcp.json, .vscode/mcp.json, .claude/settings.json and verifies harness sync
 tools/agent-context.ts  prints session-start context (harness freshness, task progress, last failing cases)
+tools/publish-report.ts quick export of the local Allure report and history.jsonl to gh-pages (report:publish; partial T126)
 eslint.config.mjs       ESLint flat config (typescript-eslint, eslint-plugin-playwright, D21 import rules)
 .dependency-cruiser.mjs layer DAG, D21 side boundary, tools/ plain-Node boundary
 knip.json               unused files/exports/dependencies config
@@ -97,6 +98,7 @@ Both are generated, committed together and never edited by hand. A statement abo
 - **Git hooks through mise**: `mise generate git-pre-commit` writes a hook that runs the `pre-commit` task with the staged files in `STAGED`, so agents without hooks and people share one gate.
 - **Spikes gate their tasks**: T129 before T118, T130 before T114, T131 before the visual placeholder (TC-NF-02) is enabled.
 - **Prefixed Docker topology and network lifecycle** (D22): `CONTAINER_PREFIX` in `mise.toml` names `<prefix>-net` and every suite container and image; `net:up`, `net:check` and `container:nuke` manage and verify the bridge network and clean up only `<prefix>-*` resources.
+- **Quick report publish, partial T126** (D26): `report:publish` exports the local `reports/allure-report` and `reports/history.jsonl` as they are, never regenerating them, and replaces `gh-pages` with one orphan commit pushed with a lease; it is built in a throwaway repository, so the working tree and the local `.git` are never touched. Only the Allure report is published until T119 builds the merged reports; T126 stays open until history is restored before generation (TODO.md).
 - **TypeScript 6.0 bridge** (D23): `typescript` is pinned to `6.0.3` because TypeScript 7.x (`tsgo`) drops the JavaScript compiler API required by `typescript-eslint` and `dependency-cruiser`.
 
 ## Risks

@@ -17,7 +17,7 @@ const ENGINE_PATHS = [
   '^src/fixtures/base\\.ts$',
   '^src/capabilities/ui/screenshot-evidence\\.ts$',
   '^src/capabilities/api/(http-port|playwright-http-adapter)\\.ts$',
-  '^tools/(doctor|container|check-assertions|agent-sync|agent-context)\\.ts$',
+  '^tools/(doctor|container|check-assertions|agent-sync|agent-context|publish-report)\\.ts$',
 ].join('|');
 
 /** @type {import('dependency-cruiser').IConfiguration} */

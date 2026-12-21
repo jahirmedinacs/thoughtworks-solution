@@ -71,7 +71,8 @@ mise is the only toolchain manager and task runner: it pins every tool, loads th
 | `check:types`, `check:trace`, `check:lint`, `check:arch`, `check:unused`, `check:harness`, `check:assertions` | The static checks | Static gate, agents, git hook |
 | `ci:static`, `ci:merge` | Every check; then static gate, images, quick lane and report in order | `ci.yml` |
 | `pre-commit` | `agent:check`, `check:trace`, `check:assertions` | Git hook from `mise generate git-pre-commit` |
-| `report:merge`, `report:publish` | Merge shards, traceability, overview, Allure 3; publish to `gh-pages` | CI report and publish jobs |
+| `report:merge` | Merge shards, traceability, overview, Allure 3 | CI report job |
+| `report:publish` | Partially built (T126, D26): publish the local Allure 3 report and `history.jsonl` to `gh-pages` as one fresh commit; `-- --dry-run` pushes nothing. History restore, Playwright HTML and overview come with T119 | Local on demand; CI publish job |
 | `report:allure`, `report:open` | Build and open the Allure 3 report from local results | Local |
 | `image:build`, `farm:up`, `farm:down`, `farm:versions` | Build the images with `PW_VERSION` from the lockfile; run and inspect the farm | Local, CI |
 | `net:up`, `net:check`, `container:nuke` | Create and verify the suite network; remove only `<CONTAINER_PREFIX>-*` resources | Local, CI |
@@ -264,10 +265,11 @@ reports/evidence/<case-id>/<variant>/<project>/attempt-<n>/<NN>-<step>.jpg
 | --- | --- | --- | --- |
 | Allure 3 | `allure-results` merged from all shards, `history.jsonl` for trends; known defects shown as failed, by severity and issue | Client, product owner, team | GitHub Pages, every main and nightly run |
 | Overview | Baseline cases, merged JSON results, bug IDs | Client, product owner | GitHub Pages, with Allure |
-| Playwright HTML | Merged blob reports | Engineers | GitHub Pages and CI artifacts |
+| Playwright HTML | Merged blob reports | Engineers | GitHub Pages (after T119) and CI artifacts |
 | Run summary | Merged JSON results | Whoever opens the CI run | CI job summary |
 
-- Allure history lives in one `history.jsonl` on the `gh-pages` branch; publishing is serialized so two runs never write it at once.
+- Allure history lives in one `history.jsonl` on the `gh-pages` branch; publishing is serialized so two runs never write it at once: each publish replaces the branch with one commit pushed with a lease, so a concurrent publish fails instead of overwriting (D26).
+- Until `report:merge` (T119) restores and reconciles the history, `report:publish` exports the local report as it is: the latest local run wins, and a warning names published runs the local `history.jsonl` lacks (D26).
 - Pages carries only the latest run’s evidence; trends come from `history.jsonl`, not from old screenshots.
 
 ## CI/CD
@@ -288,7 +290,7 @@ Stages of `ci.yml`, cheapest first:
 2. **Build images:** runner image built with layer caching and pushed to GitHub’s container registry, tagged by commit. The farm is rebuilt only when the lockfile, Containerfile or Compose file changed; otherwise the latest nightly farm is used.
 3. **Test matrix:** projects × shards, shard count a variable starting at 1, `fail-fast` off. Each shard produces only raw output: blob report, `allure-results`, evidence.
 4. **Report** (runs even when tests fail): merges blob reports into HTML and JSON, runs the traceability gate, builds the overview and the Allure 3 report with `history.jsonl` restored, checks evidence linkage, writes the job summary.
-5. **Publish** (`mise run report:publish`): pushes reports and `history.jsonl` to the `gh-pages` branch in a serialized concurrency group.
+5. **Publish** (`mise run report:publish`): replaces the `gh-pages` branch with the Allure report and `history.jsonl` in one commit, in a serialized concurrency group (D26). Partially built: the quick export runs on demand; the restored history and the merged reports wait for T119, the concurrency group for T125.
 
 Policies:
 
@@ -358,4 +360,4 @@ No design question remains open; the security scope was settled by D17. Four spi
 
 ## Decisions
 
-Twenty-five decisions (D1 to D25) shape this design. Each one, with its date, rationale and later refinements, is recorded once, in `docs/decisions.md`.
+Twenty-six decisions (D1 to D26) shape this design. Each one, with its date, rationale and later refinements, is recorded once, in `docs/decisions.md`.

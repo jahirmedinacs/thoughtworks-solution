@@ -56,6 +56,7 @@ tools/
   container.ts
   doctor.ts
   generate-promo-codes.ts
+  publish-report.ts
 playwright.config.ts
 ```
 
@@ -1457,6 +1458,52 @@ type SubsetSpec = { name: string; caseId: string; pick: 'all' | number; tags: st
 const rejected = (reason: RejectReason): Intent =>
 ⋮----
 // ---------- self-check, then write ----------
+```
+
+## File: tools/publish-report.ts
+```typescript
+/**
+ * Quick export of the local Allure 3 report to the gh-pages branch (specs/101-toolchain T126, D26).
+ * Partial T126: history is not restored from gh-pages before generation yet (with T119, TODO.md).
+ *
+ * Engine tool (D21): publishes reports/allure-report and reports/history.jsonl exactly as they are,
+ * never regenerating them (allure generate would append the run to history.jsonl again). Each publish
+ * replaces gh-pages with one orphan commit, so the branch holds only the latest run's evidence while
+ * trends travel in history.jsonl. The site is built in a throwaway repository under the OS temp
+ * directory: the working tree, the index and the local .git are never touched.
+ *
+ *   node tools/publish-report.ts            # build and push (mise run report:publish)
+ *   node tools/publish-report.ts --dry-run  # build and commit, print the summary, push nothing
+ */
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+⋮----
+const MAX_FILE_BYTES = 100 * 1024 * 1024; // GitHub rejects any file over 100 MiB
+const MAX_SITE_BYTES = 1024 * 1024 * 1024; // GitHub Pages' published-site limit
+⋮----
+function git(args: readonly string[], cwd?: string, env?: NodeJS.ProcessEnv): string
+⋮----
+function gitOptional(args: readonly string[], cwd?: string): string | undefined
+⋮----
+function fail(message: string): never
+⋮----
+function mib(bytes: number): string
+⋮----
+function walk(dir: string): { readonly path: string; readonly bytes: number }[]
+⋮----
+/** One history entry per line; an entry is identified by its uuid, or by the whole line if it has none. */
+function historyKeys(text: string): Set<string>
+⋮----
+function checkInputs(): void
+⋮----
+/** Warns, never stops, when the published history holds runs the local one lacks (D26, TODO.md). */
+function reportDroppedHistory(work: string, url: string, publishedSha: string): void
+⋮----
+function main(): void
+⋮----
+// The lease fails the push if gh-pages moved since ls-remote, so two publishes never overwrite each other.
 ```
 
 ## File: playwright.config.ts

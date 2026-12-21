@@ -66,6 +66,11 @@ The working tree is frozen for the 21 December 2026 submission on a verified bas
 
 ## 3. Static gates & harness polish
 
+- **Finish `report:publish`: reconcile Allure history before publishing instead of replacing it (`T126` is partial; D26 workaround)**
+  - *Where:* `tools/publish-report.ts`, `tasks/report.toml` (`report:merge`, `report:publish`).
+  - *Why:* `report:publish` is a quick export: it replaces `gh-pages` with the local `reports/allure-report` and `reports/history.jsonl`, so runs published from another machine (or before a local history reset) disappear from the published trends; it only warns about them.
+  - *Change:* With `report:merge` (`T119`), restore `history.jsonl` from `gh-pages` before `allure generate`, so every run appends to the published history, and turn the warning into a failure.
+
 - **Lint and map `allurerc.mjs` directly:** Remove `allurerc.mjs` from `ignores` in `eslint.config.mjs` (configuring Node globals or migrating to `allurerc.ts` if Allure 3 CLI supports `.ts` configs across environments) and add `allurerc.mjs` to `repomix.config.json` alongside `playwright.config.ts`.
 
 ---
@@ -75,6 +80,6 @@ The working tree is frozen for the 21 December 2026 submission on a verified bas
 - **HTTP / API seam (`specs/102-e2e-wiring/tasks.md` T214):** `HttpPort`, `APIRequestContext` adapter, search-form gateway (`POST /JahirMedina` → HTML → `SearchOutcome`) and `src/fixtures/api.ts` overriding `evidence` with `NullEvidenceRecorder`.
 - **Real-browser farm, reporting & CI (`specs/101-toolchain/tasks.md`):**
   - `T118` (real Chrome, real Edge, Playwright Firefox via `farm`), spikes `T129`–`T131`.
-  - `T119`, `T126` (shard merge, traceability overview report, serialized `gh-pages` publish).
+  - `T119` (shard merge, traceability overview report, history restore before publish); `T126` partially built as a quick export (D26), finished with `T119` and `T125` (see §3).
   - `T123`–`T124` (`agent:guard` and `agent:verify` hooks), `T125` (GitHub Actions workflows), `T127` (`tools` container), `T128` (git `pre-commit` hook installation).
 - **Deferred non-functional cases (`specs/005-non-functional/cases/`):** `TC-NF-01` (axe accessibility), `TC-NF-02` (visual regression), `TC-NF-03` (search performance), `TC-NF-04` (output-encoding assertion covering Issue 9, passive HTTP headers and OWASP ZAP baseline once authorised).

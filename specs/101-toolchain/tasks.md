@@ -46,7 +46,7 @@ A planned mise task prints its ID from this file and exits 1 until its task here
 ## Phase 6: CI
 
 - [ ] T125 `.github/workflows/`: `ci.yml`, `nightly.yml` and the reusable `_lane.yml` call only mise tasks (`ci:merge`, `test:nightly`, `report:merge`, `report:publish`); placeholders `baselines.yml` (disabled until TC-NF-02) and `browserstack.yml` (disabled)
-- [ ] T126 `report:publish`: push reports and `history.jsonl` to the `gh-pages` branch; latest evidence only; serialized in CI
+- [ ] T126 `report:publish` (`tools/publish-report.ts`, D26). **Partial:** quick export of the local `reports/allure-report` and `reports/history.jsonl` to `gh-pages`, never regenerating them; each publish replaces the branch with one orphan commit (latest evidence only), pushed with `--force-with-lease` so concurrent publishes fail instead of overwriting; a published history with runs missing locally is warned about, not merged (TODO.md); `--dry-run` builds and commits without pushing. **Remaining** (TODO.md): restore `history.jsonl` from `gh-pages` before `allure generate` and fail instead of warning on lost runs (with T119); publish the merged Playwright HTML and the overview (after T119); serialize in a CI concurrency group (T125)
 
 ## Phase 7: Added by the coherence review (2026-12-21)
 

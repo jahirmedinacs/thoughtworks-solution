@@ -2,7 +2,7 @@
 
 Automated tests for MarsAir, the Thoughtworks QA exercise application, written in TypeScript with Playwright and run through mise and containers. Every expected result comes from a written baseline case or a domain oracle, and every test traces back to a user story.
 
-**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The live runs are triaged (`T213`): 10 bugs, logged in MarsAir's tracker as MARSAIR-1 to MARSAIR-10 (`specs/102-e2e-wiring/exploration.md` §9–§10), and every failing test is registered in `src/data/known-defects.ts`, so the full every-row run is green: 448 tests, 168 passed, 280 known defects, 0 failures. Remaining: report merge/publish and CI workflows.
+**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). The live runs are triaged (`T213`): 10 bugs, logged in MarsAir's tracker as MARSAIR-1 to MARSAIR-10 (`specs/102-e2e-wiring/exploration.md` §9–§10), and every failing test is registered in `src/data/known-defects.ts`, so the full every-row run is green: 448 tests, 168 passed, 280 known defects, 0 failures. Report publishing is partially built: the Allure report publishes to `gh-pages` on demand as a quick export (`mise run report:publish`, T126, D26), without restoring the published history first (`TODO.md`). Remaining: report merge, the rest of the publish and CI workflows.
 
 ## Quick start
 
@@ -53,7 +53,7 @@ Every action is a mise task (`mise run <task>`; `mise tasks ls` prints the same 
     - `report:allure`: generate the Allure 3 report from `reports/allure-results` and print evidence parity.
     - `report:open`: generate and open the Allure report on `127.0.0.1`.
     - `report:merge`: merge shard results, traceability, Allure and evidence linkage (planned, 101 T119).
-    - `report:publish`: publish reports and history to `gh-pages` (planned, 101 T126).
+    - `report:publish`: partially built (101 T126, D26): publish the local Allure report and `history.jsonl` to `gh-pages` as one fresh commit, latest run only; `-- --dry-run` builds it without pushing. It never regenerates the report, so run `report:allure` first. History restore and the Playwright HTML wait for `T119` (`TODO.md`).
     - `ci:merge`: the merge-to-main pipeline: static gate, images, quick lane, report (stops at `report:merge` until 101 T119).
 - **Data**
     - `data:promo`: regenerate the promotional-code dataset (deterministic, self-checked).
@@ -91,7 +91,7 @@ Every path below exists unless it says "planned", in which case it names the tas
 - `.specify/memory/constitution.md`: the ten principles every change must follow; outranks every other document.
 - `docs/`
     - `architecture.md`: the target design. A Claude Doc mirrors it; this copy is canonical.
-    - `decisions.md`: decisions D1 to D25 with dates and rationale; the only decision record.
+    - `decisions.md`: decisions D1 to D26 with dates and rationale; the only decision record.
     - `submission.qmd`, `submission.pdf`: the submission report (index, approach, issues logged, decisions and questions for the stakeholder, all 35 test cases, results, cross-functional scope, the architecture of the suite and its tooling with three diagrams, how to run it, limits, AI usage, naming conventions and a glossary); rebuild the PDF with `quarto render docs/submission.qmd`.
 - `specs/`: Spec Kit features. 001 to 005 describe MarsAir; 101 and up describe the suite itself.
     - `001-search-flow/`: Story 1, basic search.
@@ -156,6 +156,7 @@ Every path below exists unless it says "planned", in which case it names the tas
     - `check-assertions.ts`: assertion-integrity gate (Constitution Principle I / D7).
     - `agent-sync.ts`: renders `.mcp.json`, `.vscode/mcp.json` and `.claude/settings.json` from `.agents/mcp.json` and verifies harness sync (`check:harness`).
     - `agent-context.ts`: prints session-start context (`mise run agent:context`) for incoming coding agents.
+    - `publish-report.ts`: publishes the local Allure report to `gh-pages` (`mise run report:publish`; partial, 101 T126).
 - `tasks/`: mise task files, one per concern: `test.toml`, `check.toml`, `ci.toml`, `report.toml`, `container.toml`, `agent.toml`, `data.toml`. A task not built yet stops with its plan ID.
 - `mise.toml`: pinned tools, environment, settings, task includes, and the `deps` and `doctor` tasks.
 - `mise.ci.toml`, `mise.container.toml`: profiles chosen with `MISE_ENV`.
