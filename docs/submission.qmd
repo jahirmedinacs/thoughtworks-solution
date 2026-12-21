@@ -1,0 +1,186 @@
+---
+title: "MarsAir test exercise: submission report"
+subtitle: "Approach, issues logged, test cases, results and open questions"
+author: "Jahir Medina"
+date: 2026-12-21
+date-format: "D MMMM YYYY"
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: scrartcl
+    papersize: a4
+    fontsize: 10pt
+    geometry:
+      - margin=20mm
+    mainfont: "Noto Sans"
+    mainfontoptions:
+      - BoldFont=Noto Sans Bold
+      - ItalicFont=Noto Sans Italic
+      - BoldItalicFont=Noto Sans Bold Italic
+    sansfont: "Noto Sans"
+    sansfontoptions:
+      - BoldFont=Noto Sans Bold
+    monofont: "DejaVu Sans Mono"
+    monofontoptions:
+      - Scale=0.85
+    number-sections: true
+    colorlinks: true
+    toc: false
+    include-in-header:
+      text: |
+        \usepackage{microtype}
+        \renewcommand{\arraystretch}{1.25}
+        \setlength{\emergencystretch}{3em}
+---
+
+# Summary
+
+- **Application under test:** <https://marsair.recruiting.thoughtworks.net/JahirMedina>
+- **Repository:** <https://github.com/jahirmedinacs/thoughtworks-solution>
+- **Issues logged:** 10, in the application's own tracker ("Report an issue"): 3 Critical, 4 High, 3 Low.
+- **Test cases:** 35 written cases: 31 automated for the four user stories, and 4 non-functional cases deferred with a written reason.
+- **Automated tests:** TypeScript and Playwright, run in a container on Chromium and Firefox.
+- **Latest full run (21 December 2026):** 448 tests, 168 passed, 280 failed as expected because of a logged issue, 0 unexpected failures, 0 flaky.
+
+Every failing test is tied to the ID of the issue that causes it. No test was weakened or skipped to make the run pass.
+
+# Approach
+
+1. **Interpret before testing.** For each story I wrote down the rules it states and the points it leaves open. Each open point became a numbered assumption with a question for the stakeholder (section 6). Tests carry the tag of the assumption they depend on, so if an answer changes, the affected tests are easy to find.
+2. **Test cases first.** Each case is a short Given/When/Then file kept next to its story. Every automated test names its case, and a check fails if a test has no case, or if an expectation changes without its case changing too.
+3. **Expected results come from the story, not from the application.** A small model computes the answer independently: which months should be offered today, which promotional codes are valid, which date pairs are possible. The tests compare the application with that model.
+4. **Data-driven coverage.** A generator builds 103 promotional codes; each invalid code breaks exactly one rule, so a failure points at one rule. Date tests cover all 36 departure and return pairs the form allows. A normal run takes a seeded random sample; a full run uses every row. The seed and the date are recorded, so any run can be repeated exactly.
+5. **Explore, then automate.** I explored the live application by hand first (read-only), then ran the suite and traced every failure to one defect before logging anything.
+6. **Known defects stay visible.** A test that fails because of a logged issue is marked as an expected failure with the issue ID. When the issue is fixed, the test passes unexpectedly and the run turns red until the mark is removed, so a fix cannot go unnoticed.
+7. **Evidence.** Each test step saves a screenshot. The Allure report shows them with the case, the seed and the issue ID.
+8. **Respect for the shared host.** The automation never submits the "Report an issue" form: I logged every issue by hand. I ran no load tests and no security scanners.
+
+# Issues logged
+
+Severities are the ones recorded in the tracker. The ID is the issue number on the tracker's issues page.
+
+| ID | Severity | Title | Test cases |
+|---|----|------------------------|-------|
+| 1 | Critical | [US1] Seats message wording differs from the acceptance criterion and is split by the promo message | TC-US1-08 |
+| 2 | Critical | [US1] Past month "July" is still offered and reported with seats available | TC-US1-02, 03, 06 |
+| 3 | High | [US2] Valid promo codes whose check digit wraps past 10 are rejected (incl. JJ5-OPQ-320) | TC-US2-01 to 04 |
+| 4 | Critical | [US2] Promo code format is not validated: any characters accepted if the digits line up | TC-US2-07 to 12 |
+| 5 | Low | [US2] Zero-discount codes are accepted and shown as "00% discount!" | TC-US2-06 |
+| 6 | High | [US3] "Book a ticket to the red planet now!" is not a link on any page | TC-US3-01, 02 |
+| 7 | Low | [US3] MarsAir logo is clipped 7px above the top of the viewport on every page | TC-US3-03 |
+| 8 | High | [US4] Return before or in the departure month shows "no more seats" instead of the schedule message | TC-US4-03, 04, 06 |
+| 9 | High | [Security] Promo code field is echoed unescaped into the results page (reflected HTML injection) | Found by hand |
+| 10 | Low | Home page with a trailing slash returns 404 | Found by hand |
+
+Why the three Critical ratings:
+
+- **Issue 1:** I treat customer-facing text about availability, promotions and dates as binding. The acceptance criterion gives the sentence "Seats available! Call 0800 MARSAIR to book!"; the application shows other words ("Call now on"), and with a promotional code it inserts the promotion message in the middle of the sentence.
+- **Issue 2:** on 21 December 2026 the form still offers "July", a month already past, and reports seats available for it. A customer is told a departed flight can be booked.
+- **Issue 4:** the application reads only the four digit positions of a code. Lowercase letters, symbols, accented and non-Latin letters, wrong separators and extra characters are all accepted: the code \mbox{\texttt{\#\#1-@@@-102}} gives a 10% discount.
+
+{{< pagebreak >}}
+
+# Test cases and coverage
+
+| Story | Cases | What they check | Tests in a full run |
+|-----------|----|------------------------------|------|
+| 1. Basic search | 8 | Form fields; the months offered today; one seat message per search; the same answer on repeats; past departures; incomplete searches; exact wording of the seats message | 76 |
+| 2. Promotional codes | 13 | The story's examples; every discount from 10% to 90%; check-digit wraparound; digit swaps; eight kinds of invalid code; the empty field | 206 |
+| 3. Link to home page | 4 | The "Book a ticket" link on five pages at desktop and phone size; the logo's position and link; no overlap with the report link | 50 |
+| 4. Invalid return dates | 6 | All 36 date pairs, grouped by the months between them; the same pairs with a valid promotional code | 116 |
+| Non-functional | 4 | Accessibility, visual comparison, performance, further security: deferred, each with its reason | 0 |
+
+- **Where:** the cases are in `specs/<story>/cases/`, one file per case; the tests are in `tests/e2e/`.
+- **Normal run:** a seeded sample, 82 tests per browser.
+- **Full run:** every data row, 224 tests per browser.
+
+# Results of the latest full run
+
+Run on 21 December 2026 with Playwright 1.66.1, on Chromium and Firefox, with every data row: 448 tests in 7.5 minutes.
+
+| Story | Tests | Passed | Expected failures | Issues behind them |
+|-----------|-----|-----|-----|-----------|
+| 1. Basic search | 76 | 64 | 12 | 1, 2 |
+| 2. Promotional codes | 206 | 62 | 144 | 3, 4, 5 |
+| 3. Link to home page | 50 | 10 | 40 | 6, 7 |
+| 4. Invalid return dates | 116 | 32 | 84 | 8 |
+| **Total** | **448** | **168** | **280** | |
+
+- **Unexpected failures:** none. **Flaky tests:** none.
+- **Evidence:** 492 step screenshots, all in the Allure report.
+- **Both browsers agree:** no test passed in one browser and failed in the other.
+
+Two defects hid other defects, and I changed the tests so that this cannot happen again:
+
+- **Issue 3 hid issue 4.** At first most invalid codes were rejected, so their tests passed. They were rejected only because their digits added up to 10 or more, which issue 3 rejects anyway. I rebuilt the data so that an invalid code's digits never add up to 10 or more. Issue 4 then showed in full.
+- **Issue 1 hid issue 2.** The reworded seats message was not recognised as a seats message, so "a past departure is never available" passed on a past trip that shows seats. Tests that forbid a seats message now look for any part of it, in any wording.
+
+# Assumptions and questions for the stakeholder
+
+Each line is an assumption the tests rely on, followed by the question I would ask.
+
+**Story 1, search**
+
+- "July" and "December" without a suffix mean this calendar year. *Which month does each label mean today?*
+- Searchable months run from the current month to 24 months ahead. *Should past months be offered at all?*
+- Nothing defines which flights are sold out; only one trip shows seats today, and it departs in the past. *Which flights have seats, and can a test environment control availability?*
+- A search with a field left on "Select..." never reports seats. *What should an incomplete search show?*
+- The seats message is shown word for word and in one piece. *May it ever be reworded or split?* The mockup says "Call now on"; the acceptance criterion does not.
+- The mockup labels the return field "Arrival"; the story says "return". *Which label is intended?*
+
+**Story 2, promotional codes**
+
+- Letters are uppercase A to Z only, and a code is matched exactly as typed. *Are codes case-insensitive? Should spaces around a pasted code be trimmed?*
+- A discount digit of 0 is rejected. *Which discounts are legitimate? Is 90% intended?*
+- An empty field means no code and no message. *Please confirm.*
+- **Business risk in the rule itself:** a code is valid if it passes a public formula, so anyone can write a code for up to 90% off, and swapping two digits turns a 30% code into a 40% one. *Should valid codes come from a list of issued codes, with a limit on attempts?*
+
+**Story 3, link to home page**
+
+- "Prominent" means fully visible without scrolling, at desktop size (1280 × 720) and phone size (390 × 844). *What does prominent mean to you?*
+- "Anywhere on the site" includes the results pages and the "Report an issue" page. *Is the report page part of the site?*
+
+**Story 4, return dates**
+
+- A return exactly 12 months after departure is valid. *Is it?*
+- A return before, or in the same month as, the departure gets the "schedule is not possible" message. *Is that the intended message?*
+- An impossible schedule shows its message alone, without a seat or promotion message. *Which message wins when two apply?*
+- Both "two years from now" departures have no valid return in the list. *Should the form offer departures that cannot be booked?*
+
+# Cross-functional requirements
+
+- **Cross-browser:** every run uses Chromium and Firefox, and the step screenshots of both sit side by side in the report. A lane for real Chrome and Edge is designed but not built yet.
+- **"Attractive UI":** not testable as written; a question for the stakeholder.
+- **Security:** abuse of the promotional-code field is covered by the Story 2 cases. Issue 9 was found by hand with a harmless bold tag; no script was run. Active scanning needs the host owner's permission.
+- **Accessibility and visual comparison:** deferred. On pages whose styling is broken, the results would mostly report that breakage.
+- **Performance:** deferred. The site has no API to measure, and load on a shared host is not authorised.
+- **Deferred checks stay visible:** each has a pending case that states its reason, so the report shows a decision and not a gap.
+
+# Limits and next steps
+
+- **Not built yet:** the real-browser lane, the CI workflows and the published report. They are planned, with task IDs, in `specs/101-toolchain/tasks.md`.
+- **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
+- **Next:** agree the answers in section 6, then turn the confirmed assumptions into rules and remove their tags.
+
+# How to run it
+
+The suite needs `mise` and Docker.
+
+```
+mise install && mise run deps      # tools, then libraries
+mise run demo                      # run in the container, then build the report
+PICK_ALL=1 mise run demo           # the same, with every data row
+mise run report:open               # open the Allure report
+```
+
+Where to read more:
+
+- `README.md`: the tour of the repository and every task.
+- `specs/00x-*/interpretation.md`: the rules, assumptions and questions for each story.
+- `specs/102-e2e-wiring/exploration.md`: the exploration notes and the triage of each run.
+- `docs/architecture.md` and `docs/decisions.md`: the design and the reasons behind it.
+- `src/data/known-defects.ts`: the link between failing tests and issue IDs.
+
+# Use of AI
+
+I used an AI coding assistant to help write and review the code and the documents. The repository's rules for it are in `AGENTS.md`: it never submits the report form and never authors a commit. I logged the issues in the tracker myself, and the decisions and their reasons are recorded in `docs/decisions.md`.

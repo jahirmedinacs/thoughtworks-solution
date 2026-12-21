@@ -91,6 +91,7 @@ Every path below exists unless it says "planned", in which case it names the tas
 - `docs/`
     - `architecture.md`: the target design. A Claude Doc mirrors it; this copy is canonical.
     - `decisions.md`: decisions D1 to D25 with dates and rationale; the only decision record.
+    - `submission.qmd`, `submission.pdf`: the submission report (approach, issues logged, test cases, results, questions for the stakeholder); rebuild the PDF with `quarto render docs/submission.qmd`.
 - `specs/`: Spec Kit features. 001 to 005 describe MarsAir; 101 and up describe the suite itself.
     - `001-search-flow/`: Story 1, basic search.
         - `spec.md`: the story and its criteria S1 to S5, as written.
