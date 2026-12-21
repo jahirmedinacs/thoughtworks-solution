@@ -23,10 +23,11 @@ Story 1 leaves the meaning of its dates and its seat data undefined, so this sui
 | B5 | Seat availability is hidden state: a searchable trip shows exactly one of the two seat messages, and the same trip gives the same answer on repeats and across browsers | No source defines which flights are sold out | Which flights are sold out? Can tests control availability? |
 | B6 | A search with a dropdown left on "Select..." never reports seats | No criterion covers an incomplete search | What should an incomplete search show? |
 | B7 | An impossible schedule shows its message alone: no seat message, no promotional message | Nothing can be booked or discounted | Which message wins when two apply? |
+| B8 | The seats-available message is shown word for word and in one piece: with a promotional code, the promotional message comes before or after it, never inside it | Customer-facing text is legally binding (D25); a split or reworded sentence is no longer the sentence the criterion promises | May the seats message be split or reworded at all? |
 
 ## How results are read
 
-- **Exact wording from the acceptance criteria.** The mockup says "Call now on 0800 MARSAIR to book!" and labels the return field "Arrival"; the criteria win, and the differences are questions.
+- **Exact wording from the acceptance criteria, and binding.** Customer-facing text is legally binding (D25): any deviation from a criterion's wording is a defect, not a question. The mockup says "Call now on 0800 MARSAIR to book!" and the live app shows that wording; the criteria win, so the live wording is a defect (TC-US1-08). The mockup also labels the return field "Arrival", which stays a question because the criterion only names the fields.
 - **Text, not structure:** a result is the normalised text of the results area, so tests survive markup changes; the verdict is `available`, `sold-out`, `impossible-schedule`, `none` or `conflict` (more than one message at once).
 - **Today is captured once per run** (`TEST_TODAY`, UTC) and recorded on each date-dependent test, so a run never straddles a month change and every result can be replayed.
 
@@ -45,5 +46,8 @@ On 21 December 2026 the model expects: `Select...`, `December`, `July (next year
 | TC-US1-05 | Same trip, same answer: three repeats agree, verdict kept for cross-browser comparison | 2 trips | `@assumption-B5` |
 | TC-US1-06 | A past departure is never reported as available | 2 trips; skipped when nothing is past | `@assumption-B4` |
 | TC-US1-07 | An incomplete search never reports seats | 2 of 13 combinations | `@assumption-B6` |
+| TC-US1-08 | Any seats message is word for word and in one piece | The trip with seats, without and with a valid code, plus 2 trips of valid length | `@assumption-B8` |
 
 Nightly runs (`PICK_ALL=1`) use every trip and combination.
+
+**Why TC-US1-08 exists on its own:** verdicts are read from the exact wording, so a reworded seats message reads as no seat message at all (`none`). Then the cases that accept either seat message (TC-US1-04) fail only on a trip with seats, and the cases that forbid seats (TC-US1-06) pass for the wrong reason. On 21 December 2026 the only trip with seats, `July` → `December (two years from now)`, departs in the past: TC-US1-06 passed on it only because its seats message is reworded. TC-US1-08 checks the wording directly, so a reworded message always fails one case.

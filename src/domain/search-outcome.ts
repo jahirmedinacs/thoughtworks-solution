@@ -27,6 +27,17 @@ export function seatVerdictOf(text: string): SeatVerdict {
   return shown[0] ?? 'none';
 }
 
+/** Any part of the seats-available message, in any wording or case: its opening or its phone number. */
+const SEATS_MESSAGE_PART = /seats available!|0800\s*MARSAIR/i;
+
+/**
+ * B8 (D25): customer-facing text is legally binding. When any part of the seats message shows,
+ * the whole acceptance-criteria sentence must show, word for word and in one piece.
+ * A result with no seats message at all satisfies this rule.
+ */
+export const seatsMessageIsExact = (text: string): boolean =>
+  !SEATS_MESSAGE_PART.test(text) || text.includes(MESSAGES.seatsAvailable);
+
 const PROMO_MESSAGE = /Promotional code\b.*?\bused: \d+% discount!|Sorry, code\b.*?\bis not valid/;
 
 /** The promotional-code message on the page, or null when there is none. */

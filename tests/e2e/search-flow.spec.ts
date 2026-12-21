@@ -7,10 +7,10 @@
  */
 import { test, expect, runContext } from '@fixtures/e2e';
 import { expectedOptions } from '@domain/schedule';
-import { seatVerdictOf } from '@domain/search-outcome';
+import { seatVerdictOf, seatsMessageIsExact } from '@domain/search-outcome';
 import { pickFrom, seededStream } from '@data/random';
 import { HOME_PAGE } from '@data/site-pages';
-import { incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
+import { PROMO_TRIP, incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
 
 const rand = seededStream(runContext.seed, 'search-flow');
 const today = { type: 'today', description: runContext.todayIso };
@@ -74,6 +74,31 @@ test.describe('US1 · an incomplete search never reports seats', { tag: ['@US1',
     test(`${trip.departing} → ${trip.returning}`, { annotation: seed }, async ({ search, outcome }) => {
       await search.forTrip(trip);
       expect(seatVerdictOf((await outcome.read()).text)).not.toBe('available');
+    });
+  }
+});
+
+/**
+ * D25: the seats message is legally binding text. The trip with seats always runs, without and with a
+ * valid code (B8: the promotional message must not split the sentence); sampled trips of valid length,
+ * future or past departure, catch a reworded message wherever seats appear.
+ */
+test.describe('US1 · seats message is word for word', { tag: ['@US1', '@TC-US1-08', '@assumption-B8'] }, () => {
+  test('the trip with seats', { annotation: [today] }, async ({ search, outcome }) => {
+    await search.forTrip(PROMO_TRIP);
+    expect(seatsMessageIsExact((await outcome.read()).text)).toBe(true);
+  });
+
+  test('the trip with seats and a valid promotional code', { annotation: [today] }, async ({ search, outcome }) => {
+    await search.forTrip(PROMO_TRIP, { promoCode: 'AF3-FJK-418' });
+    expect(seatsMessageIsExact((await outcome.read()).text)).toBe(true);
+  });
+
+  const validLength = [...searchableTrips(runContext.today), ...pastTrips];
+  for (const trip of pickFrom(validLength, 2, rand, runContext.pickAll)) {
+    test(`${trip.departing} → ${trip.returning}`, { annotation: [today, seed] }, async ({ search, outcome }) => {
+      await search.forTrip(trip);
+      expect(seatsMessageIsExact((await outcome.read()).text)).toBe(true);
     });
   }
 });
