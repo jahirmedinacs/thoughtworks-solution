@@ -357,6 +357,74 @@ export function sample<T>(items: readonly T[], n: number, rand: () => number): T
 export const pickFrom = <T>(items: readonly T[], n: number, rand: () => number, all: boolean): T[] =>
 ```
 
+## File: src/data/site-pages.ts
+```typescript
+import type { TripSelection } from '@domain/trip';
+import { ALWAYS_IMPOSSIBLE_TRIP, ALWAYS_SEARCHABLE_TRIP, PROMO_TRIP } from './trips.ts';
+⋮----
+/** How a navigation flow reaches a page. The report page is only opened, never submitted. */
+export type Visit =
+  | { readonly kind: 'home' }
+  | { readonly kind: 'search'; readonly trip: TripSelection; readonly promoCode?: string }
+  | { readonly kind: 'report-issue' };
+⋮----
+export type SitePage = { readonly name: string; readonly visit: Visit };
+⋮----
+/** C2: "anywhere on the site" means these pages. The problem-definition page is exercise documentation, not the site. */
+⋮----
+/** C1: "prominent" is checked at a common desktop size and a common phone size. */
+```
+
+## File: src/data/trips.ts
+```typescript
+import {
+  PLACEHOLDER,
+  classifyTrip,
+  isPast,
+  resolveLabel,
+  type FlightMonth,
+  type Today,
+  type TripClass,
+} from '@domain/schedule';
+import type { TripSelection } from '@domain/trip';
+⋮----
+/** The labels the live dropdowns offer (read from the home page on 2026-12-20), placeholder excluded. */
+⋮----
+export type TripPair = TripSelection & { readonly group: TripClass };
+⋮----
+const flight = (label: string, today: Today): FlightMonth =>
+⋮----
+/** All 36 departure and return pairs, each classified by the schedule oracle (B2, B3). */
+export const allTripPairs = (today: Today): TripPair[] =>
+⋮----
+const departsInPast = (pair: TripPair, today: Today): boolean =>
+const longEnough = (pair: TripPair): boolean =>
+⋮----
+/** Pairs of one class. Valid-length classes leave out past departures, which TC-US1-06 covers on their own. */
+export const tripsIn = (group: TripClass, today: Today): TripPair[] =>
+⋮----
+/** Valid length, future departure: the page must show one of the two seat messages (B5). */
+export const searchableTrips = (today: Today): TripPair[] =>
+⋮----
+/** Valid length but the departure month has passed: never reported as available (B4). */
+export const pastDepartureTrips = (today: Today): TripPair[] =>
+⋮----
+/** Impossible schedules regardless of today: return before, in the same month as, or under 12 months after departure. */
+export const impossibleTrips = (today: Today): TripPair[] =>
+⋮----
+/** The 13 searches with a placeholder left on one or both sides (B6). */
+⋮----
+/**
+ * Fixed pairs whose meaning never depends on today:
+ * "July (next year)" is always in the future, and +12 / +5 months never change class.
+ */
+⋮----
+/**
+ * The trip every promo-code test searches with, so only the promotional message varies.
+ * Confirmed live in specs/102-e2e-wiring/exploration.md (T202): the only valid-length pair showing seats.
+ */
+```
+
 ## File: src/domain/geometry.ts
 ```typescript
 /** Element positions as the page reports them, in CSS pixels from the top-left of the viewport. */
@@ -489,6 +557,15 @@ export type SeatVerdict = 'available' | 'sold-out' | 'impossible-schedule' | 'no
 /** One verdict per page: 'conflict' when more than one of the known messages shows. */
 export function seatVerdictOf(text: string): SeatVerdict
 ⋮----
+/** Any part of the seats-available message, in any wording or case: its opening or its phone number. */
+⋮----
+/**
+ * B8 (D25): customer-facing text is legally binding. When any part of the seats message shows,
+ * the whole acceptance-criteria sentence must show, word for word and in one piece.
+ * A result with no seats message at all satisfies this rule.
+ */
+export const seatsMessageIsExact = (text: string): boolean =>
+⋮----
 /** The promotional-code message on the page, or null when there is none. */
 export const promoMessageIn = (text: string): string | null =>
 ```
@@ -506,6 +583,42 @@ export type TripSelection = {
   readonly departing: string;
   readonly returning: string;
 };
+```
+
+## File: src/fixtures/base.ts
+```typescript
+/**
+ * Engine composition root (D21, specs/102-e2e-wiring T209 & T212):
+ * what every target app's suite shares, and nothing app-specific.
+ *
+ * - Regular fixture `evidence`: instantiated only when a test asks for a flow; API fixture
+ *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
+ * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
+ *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
+ *   annotation, without importing any target-app data here (D13, D21).
+ */
+import { test as base, expect } from '@playwright/test';
+import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
+import type { EvidenceRecorder } from '@core/evidence';
+import { runSettings } from '@platform/config';
+⋮----
+/** Per-run values any spec may need at collection time, before a fixture exists. */
+export type RunContext = typeof runSettings;
+⋮----
+export type KnownDefectEntry = {
+  readonly bugId: string;
+  readonly summary?: string;
+};
+⋮----
+export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
+⋮----
+export type EngineFixtures = {
+  knownDefects: KnownDefects;
+  evidence: EvidenceRecorder;
+  applyKnownDefects: void;
+};
+⋮----
+const primaryCaseId = (tags: readonly string[]): string | undefined =>
 ```
 
 ## File: src/fixtures/contracts.ts
@@ -586,6 +699,38 @@ export type E2EFixtures = {
 };
 ```
 
+## File: src/fixtures/e2e.ts
+```typescript
+/**
+ * MarsAir composition root (specs/102-e2e-wiring T209 & T212):
+ * extends the engine's `test` and `runContext` from base.ts, instantiates concrete UI
+ * capabilities, flows and queries, and passes MarsAir's `KNOWN_DEFECTS` registry into the
+ * engine's `knownDefects` option.
+ */
+import { ReportIssuePage } from '@capabilities/ui/report-issue-page';
+import { ResultsPage } from '@capabilities/ui/results-page';
+import { SearchPage } from '@capabilities/ui/search-page';
+import { SiteHeader } from '@capabilities/ui/site-header';
+import { KNOWN_DEFECTS } from '@data/known-defects';
+import { todayFrom, type Today } from '@domain/schedule';
+import { NavigationFlow } from '@flows/navigation-flow';
+import { SearchFlow } from '@flows/search-flow';
+import { LayoutQuery } from '@queries/layout-query';
+import { LocationQuery } from '@queries/location-query';
+import { SearchFormQuery } from '@queries/search-form-query';
+import { SearchOutcomeQuery } from '@queries/search-outcome-query';
+import {
+  test as engineTest,
+  expect,
+  runContext as engineRunContext,
+  type RunContext as EngineRunContext,
+} from './base.ts';
+import type { E2EFixtures } from './contracts.ts';
+⋮----
+/** The engine's run context plus MarsAir's month model, which the schedule oracle judges dates against. */
+export type RunContext = EngineRunContext & { readonly today: Today };
+```
+
 ## File: src/flows/navigation-flow.ts
 ```typescript
 /**
@@ -640,6 +785,23 @@ export class SearchFlow implements HasEvidence
 constructor(searchPage: SearchPageCapability, evidence: EvidenceRecorder)
 ⋮----
 async forTrip(trip: TripSelection, options?: { readonly promoCode?: string }): Promise<void>
+```
+
+## File: src/platform/config.ts
+```typescript
+/**
+ * The only module in src/ that reads process.env.
+ *
+ * TEST_SEED and TEST_TODAY are fixed ONCE per run: playwright.config.ts imports this module in the
+ * main process, the `??=` defaults land in process.env there, and every worker inherits them.
+ * So all workers draw the same samples and judge dates against the same month.
+ * BASE_URL comes from mise.toml [env]; it is required, so a run outside mise fails at once.
+ */
+import { z } from 'zod';
+⋮----
+process.env['TEST_TODAY'] ??= new Date().toISOString().slice(0, 10); // UTC, like most servers
+⋮----
+export type RunSettings = typeof runSettings;
 ```
 
 ## File: src/platform/projects.ts
@@ -794,12 +956,18 @@ type Group = { readonly group: TripClass; readonly caseId: string; readonly tags
  */
 import { test, expect, runContext } from '@fixtures/e2e';
 import { expectedOptions } from '@domain/schedule';
-import { seatVerdictOf } from '@domain/search-outcome';
+import { seatVerdictOf, seatsMessageIsExact } from '@domain/search-outcome';
 import { pickFrom, seededStream } from '@data/random';
 import { HOME_PAGE } from '@data/site-pages';
-import { incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
+import { PROMO_TRIP, incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
 ⋮----
 // Kept for the report job, which compares the verdict for this pair across browsers.
+⋮----
+/**
+ * D25: the seats message is legally binding text. The trip with seats always runs, without and with a
+ * valid code (B8: the promotional message must not split the sentence); sampled trips of valid length,
+ * future or past departure, catch a reworded message wherever seats appear.
+ */
 ```
 
 ## File: tools/agent-context.ts
@@ -835,6 +1003,9 @@ function summarizeSpecTasks(): string[]
 function summarizeLastRun(): string[]
 ⋮----
 const walk = (node: SuiteNode): void =>
+⋮----
+/** Counts the numbered entries of the handoff's bug-candidate list (the section titled "Bug Candidates"). */
+function countBugCandidates(path: string): number | null
 ```
 
 ## File: tools/agent-sync.ts
@@ -846,6 +1017,7 @@ const walk = (node: SuiteNode): void =>
  * Engine tool (D21):
  *   node tools/agent-sync.ts          # write .mcp.json, .vscode/mcp.json, .claude/settings.json
  *   node tools/agent-sync.ts --check  # exit 1 if any rendered file is missing or out of sync
+ *   node tools/agent-sync.ts --check-harness  # also compare .agents/repo-map.md with repomix.config.json's output
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -861,6 +1033,8 @@ type AgentHarnessSource = {
   readonly servers: Readonly<Record<string, McpServerSpec>>;
   readonly protectedPaths: readonly string[];
 };
+⋮----
+// Same settings as agent:map: both read repomix.config.json, only the destination differs.
 ```
 
 ## File: tools/check-assertions.ts
@@ -884,224 +1058,6 @@ function git(args: readonly string[]): string | null
 function resolveDiffArgs(): readonly string[]
 ⋮----
 function caseIdsInSpec(specPath: string, lineNumber: number): string[]
-```
-
-## File: tools/doctor.ts
-```typescript
-/**
- * Toolchain parity check (specs/101-toolchain, FR-006). Exits 1 on any drift.
- * Tools may read process.env; inside src/ only src/platform/config.ts may.
- */
-import { existsSync, readFileSync } from 'node:fs';
-⋮----
-type LockManifest = {
-  readonly packages?: Readonly<Record<string, { readonly version?: string }>>;
-  readonly version?: string;
-};
-⋮----
-const readJson = (path: string): LockManifest =>
-⋮----
-// Node: the running major must match mise.toml (on laptops mise provides it; in images the image does).
-⋮----
-// Playwright: the lockfile is the source of truth; installed and image versions must equal it.
-⋮----
-const image = process.env['PW_VERSION']; // set inside the images by the Containerfile
-```
-
-## File: tools/generate-promo-codes.ts
-```typescript
-/**
- * Generates src/data/promo-codes.dataset.json from OUR interpretation of Story 2
- * (specs/002-promo-codes/interpretation.md).
- *
- * - Deterministic: a fixed seed, so the same generator always writes the same file.
- * - Single defect: every invalid code breaks exactly one rule, so a failing test points at one rule.
- * - Self-check: each code is built by intent here and re-judged by the domain oracle;
- *   any disagreement (or a duplicate input) aborts generation. Two independent
- *   formulations of the rule must agree before a single test runs.
- *
- * Run: mise run data:promo   (node tools/generate-promo-codes.ts)
- */
-import { writeFileSync } from 'node:fs';
-import { checkDigit, evaluatePromo, expectedPromoMessage, type RejectReason } from '../src/domain/promo-code.ts';
-import { mulberry32 } from '../src/data/random.ts';
-⋮----
-// ---------- building blocks ----------
-⋮----
-const int = (min: number, max: number): number =>
-const letters = (n: number): string =>
-const digit = (): number =>
-⋮----
-type Parts = { a: string; d: number; b: string; r1: number; r2: number; c: number };
-const join = (p: Parts): string =>
-⋮----
-/** A code that is valid by R1-R4 for discount digit d; optionally forces the digit sum to wrap past 10. */
-const validParts = (d: number, minDigitSum = 0): Parts =>
-const validCode = (minDigitSum = 0): string =>
-const replaceAt = (text: string, index: number, char: string): string =>
-const times = <T>(n: number, make: (i: number) => T): T[] =>
-⋮----
-// ---------- subsets: one per sub-scenario ----------
-type Intent = { verdict: 'applied' } | { verdict: 'rejected'; reason: RejectReason } | { verdict: 'absent' };
-type Draft = { input: string; note?: string };
-type SubsetSpec = { name: string; caseId: string; pick: 'all' | number; tags: string[]; intent: Intent; codes: Draft[] };
-⋮----
-const rejected = (reason: RejectReason): Intent =>
-⋮----
-// ---------- self-check, then write ----------
-```
-
-## File: src/data/site-pages.ts
-```typescript
-import type { TripSelection } from '@domain/trip';
-import { ALWAYS_IMPOSSIBLE_TRIP, ALWAYS_SEARCHABLE_TRIP, PROMO_TRIP } from './trips.ts';
-⋮----
-/** How a navigation flow reaches a page. The report page is only opened, never submitted. */
-export type Visit =
-  | { readonly kind: 'home' }
-  | { readonly kind: 'search'; readonly trip: TripSelection; readonly promoCode?: string }
-  | { readonly kind: 'report-issue' };
-⋮----
-export type SitePage = { readonly name: string; readonly visit: Visit };
-⋮----
-/** C2: "anywhere on the site" means these pages. The problem-definition page is exercise documentation, not the site. */
-⋮----
-/** C1: "prominent" is checked at a common desktop size and a common phone size. */
-```
-
-## File: src/data/trips.ts
-```typescript
-import {
-  PLACEHOLDER,
-  classifyTrip,
-  isPast,
-  resolveLabel,
-  type FlightMonth,
-  type Today,
-  type TripClass,
-} from '@domain/schedule';
-import type { TripSelection } from '@domain/trip';
-⋮----
-/** The labels the live dropdowns offer (read from the home page on 2026-12-20), placeholder excluded. */
-⋮----
-export type TripPair = TripSelection & { readonly group: TripClass };
-⋮----
-const flight = (label: string, today: Today): FlightMonth =>
-⋮----
-/** All 36 departure and return pairs, each classified by the schedule oracle (B2, B3). */
-export const allTripPairs = (today: Today): TripPair[] =>
-⋮----
-const departsInPast = (pair: TripPair, today: Today): boolean =>
-const longEnough = (pair: TripPair): boolean =>
-⋮----
-/** Pairs of one class. Valid-length classes leave out past departures, which TC-US1-06 covers on their own. */
-export const tripsIn = (group: TripClass, today: Today): TripPair[] =>
-⋮----
-/** Valid length, future departure: the page must show one of the two seat messages (B5). */
-export const searchableTrips = (today: Today): TripPair[] =>
-⋮----
-/** Valid length but the departure month has passed: never reported as available (B4). */
-export const pastDepartureTrips = (today: Today): TripPair[] =>
-⋮----
-/** Impossible schedules regardless of today: return before, in the same month as, or under 12 months after departure. */
-export const impossibleTrips = (today: Today): TripPair[] =>
-⋮----
-/** The 13 searches with a placeholder left on one or both sides (B6). */
-⋮----
-/**
- * Fixed pairs whose meaning never depends on today:
- * "July (next year)" is always in the future, and +12 / +5 months never change class.
- */
-⋮----
-/**
- * The trip every promo-code test searches with, so only the promotional message varies.
- * Confirmed live in specs/102-e2e-wiring/exploration.md (T202): the only valid-length pair showing seats.
- */
-```
-
-## File: src/fixtures/base.ts
-```typescript
-/**
- * Engine composition root (D21, specs/102-e2e-wiring T209 & T212):
- * what every target app's suite shares, and nothing app-specific.
- *
- * - Regular fixture `evidence`: instantiated only when a test asks for a flow; API fixture
- *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
- * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
- *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
- *   annotation, without importing any target-app data here (D13, D21).
- */
-import { test as base, expect } from '@playwright/test';
-import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
-import type { EvidenceRecorder } from '@core/evidence';
-import { runSettings } from '@platform/config';
-⋮----
-/** Per-run values any spec may need at collection time, before a fixture exists. */
-export type RunContext = typeof runSettings;
-⋮----
-export type KnownDefectEntry = {
-  readonly bugId: string;
-  readonly summary?: string;
-};
-⋮----
-export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
-⋮----
-export type EngineFixtures = {
-  knownDefects: KnownDefects;
-  evidence: EvidenceRecorder;
-  applyKnownDefects: void;
-};
-⋮----
-const primaryCaseId = (tags: readonly string[]): string | undefined =>
-```
-
-## File: src/fixtures/e2e.ts
-```typescript
-/**
- * MarsAir composition root (specs/102-e2e-wiring T209 & T212):
- * extends the engine's `test` and `runContext` from base.ts, instantiates concrete UI
- * capabilities, flows and queries, and passes MarsAir's `KNOWN_DEFECTS` registry into the
- * engine's `knownDefects` option.
- */
-import { ReportIssuePage } from '@capabilities/ui/report-issue-page';
-import { ResultsPage } from '@capabilities/ui/results-page';
-import { SearchPage } from '@capabilities/ui/search-page';
-import { SiteHeader } from '@capabilities/ui/site-header';
-import { KNOWN_DEFECTS } from '@data/known-defects';
-import { todayFrom, type Today } from '@domain/schedule';
-import { NavigationFlow } from '@flows/navigation-flow';
-import { SearchFlow } from '@flows/search-flow';
-import { LayoutQuery } from '@queries/layout-query';
-import { LocationQuery } from '@queries/location-query';
-import { SearchFormQuery } from '@queries/search-form-query';
-import { SearchOutcomeQuery } from '@queries/search-outcome-query';
-import {
-  test as engineTest,
-  expect,
-  runContext as engineRunContext,
-  type RunContext as EngineRunContext,
-} from './base.ts';
-import type { E2EFixtures } from './contracts.ts';
-⋮----
-/** The engine's run context plus MarsAir's month model, which the schedule oracle judges dates against. */
-export type RunContext = EngineRunContext & { readonly today: Today };
-```
-
-## File: src/platform/config.ts
-```typescript
-/**
- * The only module in src/ that reads process.env.
- *
- * TEST_SEED and TEST_TODAY are fixed ONCE per run: playwright.config.ts imports this module in the
- * main process, the `??=` defaults land in process.env there, and every worker inherits them.
- * So all workers draw the same samples and judge dates against the same month.
- * BASE_URL comes from mise.toml [env]; it is required, so a run outside mise fails at once.
- */
-import { z } from 'zod';
-⋮----
-process.env['TEST_TODAY'] ??= new Date().toISOString().slice(0, 10); // UTC, like most servers
-⋮----
-export type RunSettings = typeof runSettings;
 ```
 
 ## File: tools/container.ts
@@ -1179,6 +1135,78 @@ function nukePrefix(prefix: string): void
 // 3. Volumes strictly matching <prefix>-* / <prefix>_* or carrying our suite label.
 ⋮----
 // 4. Local images strictly tagged <prefix>-* (leaves mcr.microsoft.com/playwright cache untouched).
+```
+
+## File: tools/doctor.ts
+```typescript
+/**
+ * Toolchain parity check (specs/101-toolchain, FR-006). Exits 1 on any drift.
+ * Tools may read process.env; inside src/ only src/platform/config.ts may.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+⋮----
+type LockManifest = {
+  readonly packages?: Readonly<Record<string, { readonly version?: string }>>;
+  readonly version?: string;
+};
+⋮----
+const readJson = (path: string): LockManifest =>
+⋮----
+// Node: the running major must match mise.toml (on laptops mise provides it; in images the image does).
+⋮----
+// Playwright: the lockfile is the source of truth; installed and image versions must equal it.
+⋮----
+const image = process.env['PW_VERSION']; // set inside the images by the Containerfile
+```
+
+## File: tools/generate-promo-codes.ts
+```typescript
+/**
+ * Generates src/data/promo-codes.dataset.json from OUR interpretation of Story 2
+ * (specs/002-promo-codes/interpretation.md).
+ *
+ * - Deterministic: a fixed seed, so the same generator always writes the same file.
+ * - Single defect: every invalid code breaks exactly one rule, so a failing test points at one rule.
+ *   Its three digits also add up to 9 or less, so the check digit never wraps: whether the
+ *   application handles wraparound (TC-US2-03) can never decide an invalid code's result.
+ * - Self-check: each code is built by intent here and re-judged by the domain oracle;
+ *   any disagreement (or a duplicate input) aborts generation. Two independent
+ *   formulations of the rule must agree before a single test runs.
+ *
+ * Run: mise run data:promo   (node tools/generate-promo-codes.ts)
+ */
+import { writeFileSync } from 'node:fs';
+import { checkDigit, evaluatePromo, expectedPromoMessage, type RejectReason } from '../src/domain/promo-code.ts';
+import { mulberry32 } from '../src/data/random.ts';
+⋮----
+// ---------- building blocks ----------
+⋮----
+const int = (min: number, max: number): number =>
+const letters = (n: number): string =>
+const digit = (): number =>
+⋮----
+type Parts = { a: string; d: number; b: string; r1: number; r2: number; c: number };
+const join = (p: Parts): string =>
+⋮----
+/** A code that is valid by R1-R4 for discount digit d, its digit sum kept within [minDigitSum, maxDigitSum]. */
+const validParts = (d: number, minDigitSum = 0, maxDigitSum = 27): Parts =>
+/** Highest digit sum whose check digit needs no wraparound. */
+⋮----
+/** Valid parts for building an invalid code: the digit sum never wraps (single defect). */
+const baseParts = (d: number): Parts =>
+/** A valid code to break in exactly one place: discount 1-8 (9 alone forces 9-0-0), digit sum never wraps. */
+const baseCode = (): string =>
+const replaceAt = (text: string, index: number, char: string): string =>
+const times = <T>(n: number, make: (i: number) => T): T[] =>
+⋮----
+// ---------- subsets: one per sub-scenario ----------
+type Intent = { verdict: 'applied' } | { verdict: 'rejected'; reason: RejectReason } | { verdict: 'absent' };
+type Draft = { input: string; note?: string };
+type SubsetSpec = { name: string; caseId: string; pick: 'all' | number; tags: string[]; intent: Intent; codes: Draft[] };
+⋮----
+const rejected = (reason: RejectReason): Intent =>
+⋮----
+// ---------- self-check, then write ----------
 ```
 
 ## File: playwright.config.ts

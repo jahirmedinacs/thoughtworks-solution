@@ -389,53 +389,53 @@
           "note": "Expected check digit 6, given 5"
         },
         {
-          "input": "ZQ9-KMK-876",
+          "input": "QW8-DTW-016",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code ZQ9-KMK-876 is not valid",
-          "note": "Expected check digit 4, given 6"
+          "expectedMessage": "Sorry, code QW8-DTW-016 is not valid",
+          "note": "Expected check digit 9, given 6"
         },
         {
-          "input": "OM2-NOR-511",
+          "input": "ZY8-HXC-108",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code OM2-NOR-511 is not valid",
-          "note": "Expected check digit 8, given 1"
+          "expectedMessage": "Sorry, code ZY8-HXC-108 is not valid",
+          "note": "Expected check digit 9, given 8"
         },
         {
-          "input": "ML2-RSQ-401",
+          "input": "BV8-JCN-107",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code ML2-RSQ-401 is not valid",
-          "note": "Expected check digit 6, given 1"
+          "expectedMessage": "Sorry, code BV8-JCN-107 is not valid",
+          "note": "Expected check digit 9, given 7"
         },
         {
-          "input": "TN2-BZO-339",
+          "input": "UC8-JBR-105",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code TN2-BZO-339 is not valid",
-          "note": "Expected check digit 8, given 9"
+          "expectedMessage": "Sorry, code UC8-JBR-105 is not valid",
+          "note": "Expected check digit 9, given 5"
         },
         {
-          "input": "DT2-WTY-688",
+          "input": "LA7-XPG-008",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code DT2-WTY-688 is not valid",
-          "note": "Expected check digit 6, given 8"
+          "expectedMessage": "Sorry, code LA7-XPG-008 is not valid",
+          "note": "Expected check digit 7, given 8"
         },
         {
-          "input": "TS5-OQY-611",
+          "input": "QK4-FZN-035",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code TS5-OQY-611 is not valid",
-          "note": "Expected check digit 2, given 1"
+          "expectedMessage": "Sorry, code QK4-FZN-035 is not valid",
+          "note": "Expected check digit 7, given 5"
         },
         {
-          "input": "DL8-CHK-379",
+          "input": "TZ2-OXR-227",
           "verdict": "rejected",
           "reason": "checksum",
-          "expectedMessage": "Sorry, code DL8-CHK-379 is not valid",
-          "note": "Expected check digit 8, given 9"
+          "expectedMessage": "Sorry, code TZ2-OXR-227 is not valid",
+          "note": "Expected check digit 6, given 7"
         }
       ]
     },
@@ -448,45 +448,45 @@
       ],
       "codes": [
         {
-          "input": "GC0-AZY-246",
+          "input": "VQ0-FLI-134",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code GC0-AZY-246 is not valid",
+          "expectedMessage": "Sorry, code VQ0-FLI-134 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         },
         {
-          "input": "CZ0-ZYW-280",
+          "input": "WP0-IFS-033",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code CZ0-ZYW-280 is not valid",
+          "expectedMessage": "Sorry, code WP0-IFS-033 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         },
         {
-          "input": "AQ0-EIL-910",
+          "input": "OU0-IWK-022",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code AQ0-EIL-910 is not valid",
+          "expectedMessage": "Sorry, code OU0-IWK-022 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         },
         {
-          "input": "NE0-OWI-820",
+          "input": "GM0-VES-000",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code NE0-OWI-820 is not valid",
+          "expectedMessage": "Sorry, code GM0-VES-000 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         },
         {
-          "input": "UF0-LKR-460",
+          "input": "MK0-ZAX-167",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code UF0-LKR-460 is not valid",
+          "expectedMessage": "Sorry, code MK0-ZAX-167 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         },
         {
-          "input": "QQ0-JZD-000",
+          "input": "HY0-IVX-145",
           "verdict": "rejected",
           "reason": "zero-discount",
-          "expectedMessage": "Sorry, code QQ0-JZD-000 is not valid",
+          "expectedMessage": "Sorry, code HY0-IVX-145 is not valid",
           "note": "Check digit correct; only the 0% discount is wrong"
         }
       ]
@@ -500,45 +500,45 @@
       ],
       "codes": [
         {
-          "input": "ol4-rbz-284",
+          "input": "un8-luc-008",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code ol4-rbz-284 is not valid",
+          "expectedMessage": "Sorry, code un8-luc-008 is not valid",
           "note": "All letters lowercase"
         },
         {
-          "input": "xg8-fvt-097",
+          "input": "xt4-vgv-127",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code xg8-fvt-097 is not valid",
+          "expectedMessage": "Sorry, code xt4-vgv-127 is not valid",
           "note": "All letters lowercase"
         },
         {
-          "input": "uZ7-UUX-984",
+          "input": "rH4-JID-217",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code uZ7-UUX-984 is not valid",
+          "expectedMessage": "Sorry, code rH4-JID-217 is not valid",
           "note": "First letter lowercase"
         },
         {
-          "input": "rN4-PRF-273",
+          "input": "bK4-LXH-239",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code rN4-PRF-273 is not valid",
+          "expectedMessage": "Sorry, code bK4-LXH-239 is not valid",
           "note": "First letter lowercase"
         },
         {
-          "input": "JM3-sqk-957",
+          "input": "CC4-kvx-206",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code JM3-sqk-957 is not valid",
+          "expectedMessage": "Sorry, code CC4-kvx-206 is not valid",
           "note": "Middle segment lowercase"
         },
         {
-          "input": "DH5-fnq-869",
+          "input": "UM4-adm-015",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code DH5-fnq-869 is not valid",
+          "expectedMessage": "Sorry, code UM4-adm-015 is not valid",
           "note": "Middle segment lowercase"
         }
       ]
@@ -552,45 +552,45 @@
       ],
       "codes": [
         {
-          "input": " YV5-JHJ-892",
+          "input": " YC2-QJC-349",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code YV5-JHJ-892 is not valid",
+          "expectedMessage": "Sorry, code YC2-QJC-349 is not valid",
           "note": "Leading space"
         },
         {
-          "input": " KS3-OWF-025",
+          "input": " XF4-MFV-127",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code KS3-OWF-025 is not valid",
+          "expectedMessage": "Sorry, code XF4-MFV-127 is not valid",
           "note": "Leading space"
         },
         {
-          "input": "JR9-ZPH-975 ",
+          "input": "FH7-DHU-119 ",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code JR9-ZPH-975 is not valid",
+          "expectedMessage": "Sorry, code FH7-DHU-119 is not valid",
           "note": "Trailing space"
         },
         {
-          "input": "OD9-ZDN-751 ",
+          "input": "CB8-AQJ-109 ",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code OD9-ZDN-751 is not valid",
+          "expectedMessage": "Sorry, code CB8-AQJ-109 is not valid",
           "note": "Trailing space"
         },
         {
-          "input": "  PI2-HAO-776  ",
+          "input": "  FE1-KEU-315  ",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code PI2-HAO-776 is not valid",
+          "expectedMessage": "Sorry, code FE1-KEU-315 is not valid",
           "note": "Spaces on both sides"
         },
         {
-          "input": "  WB1-LYR-450  ",
+          "input": "  ED5-IDA-005  ",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code WB1-LYR-450 is not valid",
+          "expectedMessage": "Sorry, code ED5-IDA-005 is not valid",
           "note": "Spaces on both sides"
         },
         {
@@ -609,59 +609,59 @@
       "tags": [],
       "codes": [
         {
-          "input": "WS8KCN558",
+          "input": "MF2QLJ136",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code WS8KCN558 is not valid",
+          "expectedMessage": "Sorry, code MF2QLJ136 is not valid",
           "note": "No hyphens"
         },
         {
-          "input": "UK5WCV-308",
+          "input": "VQ7LGK-209",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code UK5WCV-308 is not valid",
+          "expectedMessage": "Sorry, code VQ7LGK-209 is not valid",
           "note": "First hyphen missing"
         },
         {
-          "input": "CD8-FEM783",
+          "input": "MG3-YTS137",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code CD8-FEM783 is not valid",
+          "expectedMessage": "Sorry, code MG3-YTS137 is not valid",
           "note": "Second hyphen missing"
         },
         {
-          "input": "WP5 HPZ 511",
+          "input": "EK4 FZC 048",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code WP5 HPZ 511 is not valid",
+          "expectedMessage": "Sorry, code EK4 FZC 048 is not valid",
           "note": "Spaces instead of hyphens"
         },
         {
-          "input": "UH2_HOM_282",
+          "input": "DP5_DHW_207",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code UH2_HOM_282 is not valid",
+          "expectedMessage": "Sorry, code DP5_DHW_207 is not valid",
           "note": "Underscores instead of hyphens"
         },
         {
-          "input": "GX6.MZH.107",
+          "input": "NP1.YFJ.629",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code GX6.MZH.107 is not valid",
+          "expectedMessage": "Sorry, code NP1.YFJ.629 is not valid",
           "note": "Dots instead of hyphens"
         },
         {
-          "input": "FD8–ABV–097",
+          "input": "WW3–RXR–159",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code FD8–ABV–097 is not valid",
+          "expectedMessage": "Sorry, code WW3–RXR–159 is not valid",
           "note": "En dashes instead of hyphens"
         },
         {
-          "input": "UY4/HDV/059",
+          "input": "XU8/SFS/109",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code UY4/HDV/059 is not valid",
+          "expectedMessage": "Sorry, code XU8/SFS/109 is not valid",
           "note": "Slashes instead of hyphens"
         }
       ]
@@ -673,59 +673,59 @@
       "tags": [],
       "codes": [
         {
-          "input": "Z3-NOI-991",
+          "input": "N1-ULD-539",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code Z3-NOI-991 is not valid",
+          "expectedMessage": "Sorry, code N1-ULD-539 is not valid",
           "note": "First segment one letter short"
         },
         {
-          "input": "USX4-NPN-914",
+          "input": "XWE3-UQP-609",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code USX4-NPN-914 is not valid",
+          "expectedMessage": "Sorry, code XWE3-UQP-609 is not valid",
           "note": "First segment one letter long"
         },
         {
-          "input": "BU7-NX-984",
+          "input": "FF3-SD-429",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code BU7-NX-984 is not valid",
+          "expectedMessage": "Sorry, code FF3-SD-429 is not valid",
           "note": "Middle segment one letter short"
         },
         {
-          "input": "VP7-JAGF-557",
+          "input": "FL8-HQRE-008",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code VP7-JAGF-557 is not valid",
+          "expectedMessage": "Sorry, code FL8-HQRE-008 is not valid",
           "note": "Middle segment one letter long"
         },
         {
-          "input": "YF2-MXF-59",
+          "input": "NP2-EKR-25",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code YF2-MXF-59 is not valid",
+          "expectedMessage": "Sorry, code NP2-EKR-25 is not valid",
           "note": "Last segment one digit short"
         },
         {
-          "input": "UR7-SCW-1642",
+          "input": "PV4-UWE-1383",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code UR7-SCW-1642 is not valid",
+          "expectedMessage": "Sorry, code PV4-UWE-1383 is not valid",
           "note": "Last segment one digit long"
         },
         {
-          "input": "SM1-LLN",
+          "input": "MP7-AMG",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code SM1-LLN is not valid",
+          "expectedMessage": "Sorry, code MP7-AMG is not valid",
           "note": "Truncated after the middle segment"
         },
         {
-          "input": "RA8-OKF-581-GD4-SXL-510",
+          "input": "ED2-YNS-248-AT7-AGM-007",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code RA8-OKF-581-GD4-SXL-510 is not valid",
+          "expectedMessage": "Sorry, code ED2-YNS-248-AT7-AGM-007 is not valid",
           "note": "Two codes joined"
         }
       ]
@@ -737,52 +737,52 @@
       "tags": [],
       "codes": [
         {
-          "input": "7B2-XDI-147",
+          "input": "2H4-WSK-026",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code 7B2-XDI-147 is not valid",
+          "expectedMessage": "Sorry, code 2H4-WSK-026 is not valid",
           "note": "Digit in letter position 1"
         },
         {
-          "input": "KJ8-T9E-851",
+          "input": "HU5-Q1H-319",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code KJ8-T9E-851 is not valid",
+          "expectedMessage": "Sorry, code HU5-Q1H-319 is not valid",
           "note": "Digit in middle segment"
         },
         {
-          "input": "KKE-GCP-295",
+          "input": "XZI-LSB-047",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code KKE-GCP-295 is not valid",
+          "expectedMessage": "Sorry, code XZI-LSB-047 is not valid",
           "note": "Letter in the discount position"
         },
         {
-          "input": "NL6-ZIS-V94",
+          "input": "JA1-BWE-R18",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code NL6-ZIS-V94 is not valid",
+          "expectedMessage": "Sorry, code JA1-BWE-R18 is not valid",
           "note": "Letter in the first random digit"
         },
         {
-          "input": "JQ2-KRC-57W",
+          "input": "AR7-KGV-01I",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code JQ2-KRC-57W is not valid",
+          "expectedMessage": "Sorry, code AR7-KGV-01I is not valid",
           "note": "Letter in the check digit position"
         },
         {
-          "input": "N#2-JQO-721",
+          "input": "S#3-PCO-519",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code N#2-JQO-721 is not valid",
+          "expectedMessage": "Sorry, code S#3-PCO-519 is not valid",
           "note": "Symbol in letter position 2"
         },
         {
-          "input": "PR9-DKL-9+8",
+          "input": "FH3-JSH-0+5",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code PR9-DKL-9+8 is not valid",
+          "expectedMessage": "Sorry, code FH3-JSH-0+5 is not valid",
           "note": "Symbol in the second random digit"
         },
         {
@@ -803,46 +803,60 @@
       ],
       "codes": [
         {
-          "input": "ÁI7-HUA-052",
+          "input": "ÁL2-MIG-002",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code ÁI7-HUA-052 is not valid",
+          "expectedMessage": "Sorry, code ÁL2-MIG-002 is not valid",
           "note": "Accented A"
         },
         {
-          "input": "KF2-ÑVP-608",
+          "input": "HI8-ÑJI-019",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code KF2-ÑVP-608 is not valid",
+          "expectedMessage": "Sorry, code HI8-ÑJI-019 is not valid",
           "note": "N with tilde"
         },
         {
-          "input": "RR9-EÜD-267",
+          "input": "IR7-ZÜT-007",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code RR9-EÜD-267 is not valid",
+          "expectedMessage": "Sorry, code IR7-ZÜT-007 is not valid",
           "note": "U with diaeresis"
         },
         {
-          "input": "RZ8-ZXÇ-895",
+          "input": "LI2-FZÇ-215",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code RZ8-ZXÇ-895 is not valid",
+          "expectedMessage": "Sorry, code LI2-FZÇ-215 is not valid",
           "note": "C with cedilla"
         },
         {
-          "input": "АG8-BCW-367",
+          "input": "АK7-RXS-007",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code АG8-BCW-367 is not valid",
+          "expectedMessage": "Sorry, code АK7-RXS-007 is not valid",
           "note": "Cyrillic letter that looks like A"
         },
         {
-          "input": "VΑ4-FXE-587",
+          "input": "TΑ4-SQX-015",
           "verdict": "rejected",
           "reason": "format",
-          "expectedMessage": "Sorry, code VΑ4-FXE-587 is not valid",
+          "expectedMessage": "Sorry, code TΑ4-SQX-015 is not valid",
           "note": "Greek letter that looks like A"
+        },
+        {
+          "input": "WR8-ŁAH-019",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code WR8-ŁAH-019 is not valid",
+          "note": "L with stroke (Latin Extended-A)"
+        },
+        {
+          "input": "FJ4-MOＡ-239",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code FJ4-MOＡ-239 is not valid",
+          "note": "Full-width A"
         }
       ]
     },

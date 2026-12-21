@@ -4,6 +4,8 @@
  *
  * - Deterministic: a fixed seed, so the same generator always writes the same file.
  * - Single defect: every invalid code breaks exactly one rule, so a failing test points at one rule.
+ *   Its three digits also add up to 9 or less, so the check digit never wraps: whether the
+ *   application handles wraparound (TC-US2-03) can never decide an invalid code's result.
  * - Self-check: each code is built by intent here and re-judged by the domain oracle;
  *   any disagreement (or a duplicate input) aborts generation. Two independent
  *   formulations of the rule must agree before a single test runs.
@@ -27,15 +29,21 @@ const digit = (): number => int(0, 9);
 type Parts = { a: string; d: number; b: string; r1: number; r2: number; c: number };
 const join = (p: Parts): string => `${p.a}${p.d}-${p.b}-${p.r1}${p.r2}${p.c}`;
 
-/** A code that is valid by R1-R4 for discount digit d; optionally forces the digit sum to wrap past 10. */
-const validParts = (d: number, minDigitSum = 0): Parts => {
+/** A code that is valid by R1-R4 for discount digit d, its digit sum kept within [minDigitSum, maxDigitSum]. */
+const validParts = (d: number, minDigitSum = 0, maxDigitSum = 27): Parts => {
   for (;;) {
     const r1 = digit();
     const r2 = digit();
-    if (d + r1 + r2 >= minDigitSum) return { a: letters(2), d, b: letters(3), r1, r2, c: checkDigit(d, r1, r2) };
+    const sum = d + r1 + r2;
+    if (sum >= minDigitSum && sum <= maxDigitSum) return { a: letters(2), d, b: letters(3), r1, r2, c: checkDigit(d, r1, r2) };
   }
 };
-const validCode = (minDigitSum = 0): string => join(validParts(int(1, 9), minDigitSum));
+/** Highest digit sum whose check digit needs no wraparound. */
+const NO_WRAP = 9;
+/** Valid parts for building an invalid code: the digit sum never wraps (single defect). */
+const baseParts = (d: number): Parts => validParts(d, 0, NO_WRAP);
+/** A valid code to break in exactly one place: discount 1-8 (9 alone forces 9-0-0), digit sum never wraps. */
+const baseCode = (): string => join(baseParts(int(1, 8)));
 const replaceAt = (text: string, index: number, char: string): string =>
   text.slice(0, index) + char + text.slice(index + 1);
 const times = <T>(n: number, make: (i: number) => T): T[] => Array.from({ length: n }, (_, i) => make(i));
@@ -88,25 +96,25 @@ const subsets: SubsetSpec[] = [
   {
     name: 'invalid check digit', caseId: 'TC-US2-05', pick: 2, tags: [], intent: rejected('checksum'),
     codes: times(8, () => {
-      const p = validParts(int(1, 9));
+      const p = baseParts(int(1, 8));
       const wrong = (p.c + int(1, 9)) % 10;
       return { input: join({ ...p, c: wrong }), note: `Expected check digit ${p.c}, given ${wrong}` };
     }),
   },
   {
     name: 'invalid zero discount', caseId: 'TC-US2-06', pick: 2, tags: ['@assumption-A3'], intent: rejected('zero-discount'),
-    codes: times(6, () => ({ input: join(validParts(0)), note: 'Check digit correct; only the 0% discount is wrong' })),
+    codes: times(6, () => ({ input: join(baseParts(0)), note: 'Check digit correct; only the 0% discount is wrong' })),
   },
   {
     name: 'invalid lowercase letters', caseId: 'TC-US2-07', pick: 2, tags: ['@assumption-A1'], intent: rejected('format'),
     codes: [
-      ...times(2, () => ({ input: validCode().toLowerCase(), note: 'All letters lowercase' })),
+      ...times(2, () => ({ input: baseCode().toLowerCase(), note: 'All letters lowercase' })),
       ...times(2, () => {
-        const c = validCode();
+        const c = baseCode();
         return { input: replaceAt(c, 0, c.charAt(0).toLowerCase()), note: 'First letter lowercase' };
       }),
       ...times(2, () => {
-        const c = validCode();
+        const c = baseCode();
         return { input: c.slice(0, 4) + c.slice(4, 7).toLowerCase() + c.slice(7), note: 'Middle segment lowercase' };
       }),
     ],
@@ -114,60 +122,62 @@ const subsets: SubsetSpec[] = [
   {
     name: 'invalid surrounding whitespace', caseId: 'TC-US2-08', pick: 2, tags: ['@assumption-A2'], intent: rejected('format'),
     codes: [
-      ...times(2, () => ({ input: ` ${validCode()}`, note: 'Leading space' })),
-      ...times(2, () => ({ input: `${validCode()} `, note: 'Trailing space' })),
-      ...times(2, () => ({ input: `  ${validCode()}  `, note: 'Spaces on both sides' })),
+      ...times(2, () => ({ input: ` ${baseCode()}`, note: 'Leading space' })),
+      ...times(2, () => ({ input: `${baseCode()} `, note: 'Trailing space' })),
+      ...times(2, () => ({ input: `  ${baseCode()}  `, note: 'Spaces on both sides' })),
       { input: '   ', note: 'Whitespace only: not empty, so judged and rejected' },
     ],
   },
   {
     name: 'invalid separators', caseId: 'TC-US2-09', pick: 2, tags: [], intent: rejected('format'),
     codes: [
-      { input: validCode().replaceAll('-', ''), note: 'No hyphens' },
-      { input: replaceAt(validCode(), 3, ''), note: 'First hyphen missing' },
-      { input: replaceAt(validCode(), 7, ''), note: 'Second hyphen missing' },
-      { input: validCode().replaceAll('-', ' '), note: 'Spaces instead of hyphens' },
-      { input: validCode().replaceAll('-', '_'), note: 'Underscores instead of hyphens' },
-      { input: validCode().replaceAll('-', '.'), note: 'Dots instead of hyphens' },
-      { input: validCode().replaceAll('-', '\u2013'), note: 'En dashes instead of hyphens' },
-      { input: validCode().replaceAll('-', '/'), note: 'Slashes instead of hyphens' },
+      { input: baseCode().replaceAll('-', ''), note: 'No hyphens' },
+      { input: replaceAt(baseCode(), 3, ''), note: 'First hyphen missing' },
+      { input: replaceAt(baseCode(), 7, ''), note: 'Second hyphen missing' },
+      { input: baseCode().replaceAll('-', ' '), note: 'Spaces instead of hyphens' },
+      { input: baseCode().replaceAll('-', '_'), note: 'Underscores instead of hyphens' },
+      { input: baseCode().replaceAll('-', '.'), note: 'Dots instead of hyphens' },
+      { input: baseCode().replaceAll('-', '\u2013'), note: 'En dashes instead of hyphens' },
+      { input: baseCode().replaceAll('-', '/'), note: 'Slashes instead of hyphens' },
     ],
   },
   {
     name: 'invalid length', caseId: 'TC-US2-10', pick: 2, tags: [], intent: rejected('format'),
     codes: [
-      { input: replaceAt(validCode(), 0, ''), note: 'First segment one letter short' },
-      { input: `${letters(1)}${validCode()}`, note: 'First segment one letter long' },
-      { input: replaceAt(validCode(), 4, ''), note: 'Middle segment one letter short' },
-      { input: replaceAt(validCode(), 4, `${letters(1)}${letters(1)}`), note: 'Middle segment one letter long' },
-      { input: validCode().slice(0, 10), note: 'Last segment one digit short' },
-      { input: `${validCode()}${digit()}`, note: 'Last segment one digit long' },
-      { input: validCode().slice(0, 7), note: 'Truncated after the middle segment' },
-      { input: `${validCode()}-${validCode()}`, note: 'Two codes joined' },
+      { input: replaceAt(baseCode(), 0, ''), note: 'First segment one letter short' },
+      { input: `${letters(1)}${baseCode()}`, note: 'First segment one letter long' },
+      { input: replaceAt(baseCode(), 4, ''), note: 'Middle segment one letter short' },
+      { input: replaceAt(baseCode(), 4, `${letters(1)}${letters(1)}`), note: 'Middle segment one letter long' },
+      { input: baseCode().slice(0, 10), note: 'Last segment one digit short' },
+      { input: `${baseCode()}${digit()}`, note: 'Last segment one digit long' },
+      { input: baseCode().slice(0, 7), note: 'Truncated after the middle segment' },
+      { input: `${baseCode()}-${baseCode()}`, note: 'Two codes joined' },
     ],
   },
   {
     name: 'invalid character class', caseId: 'TC-US2-11', pick: 2, tags: [], intent: rejected('format'),
     codes: [
-      { input: replaceAt(validCode(), 0, String(digit())), note: 'Digit in letter position 1' },
-      { input: replaceAt(validCode(), 5, String(digit())), note: 'Digit in middle segment' },
-      { input: replaceAt(validCode(), 2, letters(1)), note: 'Letter in the discount position' },
-      { input: replaceAt(validCode(), 8, letters(1)), note: 'Letter in the first random digit' },
-      { input: replaceAt(validCode(), 10, letters(1)), note: 'Letter in the check digit position' },
-      { input: replaceAt(validCode(), 1, '#'), note: 'Symbol in letter position 2' },
-      { input: replaceAt(validCode(), 9, '+'), note: 'Symbol in the second random digit' },
+      { input: replaceAt(baseCode(), 0, String(digit())), note: 'Digit in letter position 1' },
+      { input: replaceAt(baseCode(), 5, String(digit())), note: 'Digit in middle segment' },
+      { input: replaceAt(baseCode(), 2, letters(1)), note: 'Letter in the discount position' },
+      { input: replaceAt(baseCode(), 8, letters(1)), note: 'Letter in the first random digit' },
+      { input: replaceAt(baseCode(), 10, letters(1)), note: 'Letter in the check digit position' },
+      { input: replaceAt(baseCode(), 1, '#'), note: 'Symbol in letter position 2' },
+      { input: replaceAt(baseCode(), 9, '+'), note: 'Symbol in the second random digit' },
       { input: '000-000-000', note: 'Digits only' },
     ],
   },
   {
     name: 'invalid non-ASCII letters', caseId: 'TC-US2-12', pick: 2, tags: ['@assumption-A1'], intent: rejected('format'),
     codes: [
-      { input: replaceAt(validCode(), 0, '\u00C1'), note: 'Accented A' },
-      { input: replaceAt(validCode(), 4, '\u00D1'), note: 'N with tilde' },
-      { input: replaceAt(validCode(), 5, '\u00DC'), note: 'U with diaeresis' },
-      { input: replaceAt(validCode(), 6, '\u00C7'), note: 'C with cedilla' },
-      { input: replaceAt(validCode(), 0, '\u0410'), note: 'Cyrillic letter that looks like A' },
-      { input: replaceAt(validCode(), 1, '\u0391'), note: 'Greek letter that looks like A' },
+      { input: replaceAt(baseCode(), 0, '\u00C1'), note: 'Accented A' },
+      { input: replaceAt(baseCode(), 4, '\u00D1'), note: 'N with tilde' },
+      { input: replaceAt(baseCode(), 5, '\u00DC'), note: 'U with diaeresis' },
+      { input: replaceAt(baseCode(), 6, '\u00C7'), note: 'C with cedilla' },
+      { input: replaceAt(baseCode(), 0, '\u0410'), note: 'Cyrillic letter that looks like A' },
+      { input: replaceAt(baseCode(), 1, '\u0391'), note: 'Greek letter that looks like A' },
+      { input: replaceAt(baseCode(), 4, '\u0141'), note: 'L with stroke (Latin Extended-A)' },
+      { input: replaceAt(baseCode(), 6, '\uFF21'), note: 'Full-width A' },
     ],
   },
   {
