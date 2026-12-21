@@ -5,7 +5,8 @@
  * - reading order & entry points;
  * - harness sync & Tree-sitter repo-map freshness;
  * - task completion across specs/1xx-*\/*\/tasks.md;
- * - last run's failing TC- cases from reports/results.json (if present).
+ * - last run's results from reports/results.json (if present), by Playwright's verdict per test:
+ *   a known defect that fails as registered is counted apart, not as a failure.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -16,7 +17,10 @@ type SuiteNode = {
     readonly title?: string;
     readonly tags?: readonly string[];
     readonly tests?: ReadonlyArray<{
-      readonly results?: ReadonlyArray<{ readonly status?: string }>;
+      /** Playwright's verdict: 'expected', 'unexpected', 'flaky' or 'skipped'. */
+      readonly status?: string;
+      /** 'failed' when the test is registered as a known defect (testInfo.fail). */
+      readonly expectedStatus?: string;
     }>;
   }>;
   readonly suites?: readonly SuiteNode[];
@@ -51,19 +55,23 @@ function summarizeLastRun(): string[] {
     return ['  - no local run recorded in reports/results.json yet'];
   }
   const report = JSON.parse(readFileSync(resultsPath, 'utf8')) as { readonly suites?: readonly SuiteNode[] };
-  let passed = 0;
-  let failed = 0;
+  const count = { passed: 0, knownDefects: 0, failed: 0, flaky: 0, skipped: 0, defectPassed: 0 };
   const failingCases = new Map<string, number>();
 
   const walk = (node: SuiteNode): void => {
     for (const spec of node.specs ?? []) {
       const tc = (spec.tags ?? []).find((t) => t.startsWith('TC-')) ?? 'untagged';
       for (const t of spec.tests ?? []) {
-        const last = (t.results ?? []).at(-1);
-        if (!last) continue;
-        if (last.status === 'passed' || last.status === 'expected') passed++;
-        else if (last.status !== 'skipped') {
-          failed++;
+        const knownDefect = t.expectedStatus === 'failed';
+        if (t.status === 'expected') {
+          if (knownDefect) count.knownDefects++;
+          else count.passed++;
+        } else if (t.status === 'flaky') count.flaky++;
+        else if (t.status === 'skipped') count.skipped++;
+        else if (t.status === 'unexpected') {
+          // A registered known defect that passes is also 'unexpected': its registry entry should go.
+          if (knownDefect) count.defectPassed++;
+          else count.failed++;
           failingCases.set(tc, (failingCases.get(tc) ?? 0) + 1);
         }
       }
@@ -72,7 +80,11 @@ function summarizeLastRun(): string[] {
   };
 
   for (const s of report.suites ?? []) walk(s);
-  const summary = [`  - last run (reports/results.json): ${passed} passed, ${failed} failed`];
+  const summary = [
+    `  - last run (reports/results.json): ${count.passed} passed, ${count.knownDefects} known defects (expected failures), ` +
+      `${count.failed} failed, ${count.flaky} flaky, ${count.skipped} skipped` +
+      (count.defectPassed > 0 ? `, ${count.defectPassed} known defects passed (remove their registry entries)` : ''),
+  ];
   if (failingCases.size > 0) {
     const breakdown = [...failingCases.entries()]
       .sort(([a], [b]) => a.localeCompare(b))

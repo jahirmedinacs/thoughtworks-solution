@@ -115,7 +115,12 @@ async readOutcome(): Promise<SearchOutcome>
  *   reports/evidence/<case-id>/<variant>/<project>/attempt-<n>/<NN>-<step>.jpg
  * and attaches each screenshot to the currently open Playwright step via `step.attach(...)`,
  * which both Playwright HTML and allure-playwright capture at step level (1 attachment per step).
+ *
+ * `<variant>` is the title-path slug cut at 60 characters, then `-` and the first 8 hex characters
+ * of the SHA-1 of the uncut title path, so data-driven rows with long, similar titles never share
+ * a folder. A screenshot that cannot be taken adds an `evidence-missing` test annotation (D14).
  */
+import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
@@ -125,6 +130,9 @@ export type StepExecutor = <T>(title: string, body: (step: StepAttachmentTarget)
 ⋮----
 const slug = (value: string, maxLen = 80): string =>
 ⋮----
+/** One rule for every test: a readable prefix plus a short hash of the full title path. */
+const variantOf = (titlePath: string): string =>
+⋮----
 const primaryCaseId = (tags: readonly string[]): string =>
 ⋮----
 export class ScreenshotEvidenceRecorder implements EvidenceRecorder
@@ -133,9 +141,13 @@ constructor(page: Page, testInfo: TestInfo, executeStep: StepExecutor)
 ⋮----
 async runStep<T>(title: string, action: () => Promise<T>): Promise<T>
 ⋮----
+/**
+   * Runs in `finally`, so it never throws: an error here would replace the step's own error.
+   * A screenshot that cannot be taken leaves an `evidence-missing` annotation instead (principle VI).
+   */
 private async capture(title: string, stepTarget: StepAttachmentTarget): Promise<void>
 ⋮----
-// Never mask the original step failure if the page closed mid-action.
+private recordMissing(title: string, reason: string): void
 ```
 
 ## File: src/capabilities/ui/search-page.ts
@@ -314,7 +326,13 @@ export function step<This extends HasEvidence, Args extends unknown[], Return>(
  * structural assignability against `KnownDefects` where src/fixtures/e2e.ts passes this
  * registry to the engine's `knownDefects` option, so every entry requires a `bugId`.
  *
- * Keys are either a primary case ID (e.g. 'TC-US3-01') or an exact test title.
+ * Exactly two key forms (D13, keys), matched in this order:
+ *   - `<case ID> › <test title>`, e.g. 'TC-US2-01 › promo "JJ5-OPQ-320"': one row of a case;
+ *   - `<case ID>`, e.g. 'TC-US3-01': every test of the case, when all of them fail.
+ * The case ID is the test's primary one (its first TC- tag). A bare title is not a key:
+ * titles repeat across cases. Limit: two tests of one case with the same title (TC-US3-01 has
+ * one per viewport) share a row key.
+ * One defect object can be shared by many keys, so a bug's ID and summary are written once.
  * Populate entries ONLY after a human logs the bug in MarsAir's "Report an issue" tracker.
  */
 export type MarsAirDefect = {
@@ -559,6 +577,9 @@ export function seatVerdictOf(text: string): SeatVerdict
 ⋮----
 /** Any part of the seats-available message, in any wording or case: its opening or its phone number. */
 ⋮----
+/** True when any part of the seats-available message shows, in any wording (D25): cases that forbid seats use this, not the exact verdict. */
+export const showsSeatsMessage = (text: string): boolean =>
+⋮----
 /**
  * B8 (D25): customer-facing text is legally binding. When any part of the seats message shows,
  * the whole acceptance-criteria sentence must show, word for word and in one piece.
@@ -595,7 +616,9 @@ export type TripSelection = {
  *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
  * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
  *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
- *   annotation, without importing any target-app data here (D13, D21).
+ *   annotation, without importing any target-app data here (D13, D21). A key is
+ *   `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case), where the
+ *   case ID is the primary one; a bare title is never a key, because titles repeat across cases.
  */
 import { test as base, expect } from '@playwright/test';
 import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
@@ -956,7 +979,7 @@ type Group = { readonly group: TripClass; readonly caseId: string; readonly tags
  */
 import { test, expect, runContext } from '@fixtures/e2e';
 import { expectedOptions } from '@domain/schedule';
-import { seatVerdictOf, seatsMessageIsExact } from '@domain/search-outcome';
+import { seatVerdictOf, seatsMessageIsExact, showsSeatsMessage } from '@domain/search-outcome';
 import { pickFrom, seededStream } from '@data/random';
 import { HOME_PAGE } from '@data/site-pages';
 import { PROMO_TRIP, incompleteTrips, pastDepartureTrips, searchableTrips } from '@data/trips';
@@ -979,7 +1002,8 @@ import { PROMO_TRIP, incompleteTrips, pastDepartureTrips, searchableTrips } from
  * - reading order & entry points;
  * - harness sync & Tree-sitter repo-map freshness;
  * - task completion across specs/1xx-*\/*\/tasks.md;
- * - last run's failing TC- cases from reports/results.json (if present).
+ * - last run's results from reports/results.json (if present), by Playwright's verdict per test:
+ *   a known defect that fails as registered is counted apart, not as a failure.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -990,11 +1014,18 @@ type SuiteNode = {
     readonly title?: string;
     readonly tags?: readonly string[];
     readonly tests?: ReadonlyArray<{
-      readonly results?: ReadonlyArray<{ readonly status?: string }>;
+      /** Playwright's verdict: 'expected', 'unexpected', 'flaky' or 'skipped'. */
+      readonly status?: string;
+      /** 'failed' when the test is registered as a known defect (testInfo.fail). */
+      readonly expectedStatus?: string;
     }>;
   }>;
   readonly suites?: readonly SuiteNode[];
 };
+⋮----
+/** Playwright's verdict: 'expected', 'unexpected', 'flaky' or 'skipped'. */
+⋮----
+/** 'failed' when the test is registered as a known defect (testInfo.fail). */
 ⋮----
 function checkHarnessFreshness(): string
 ⋮----
@@ -1003,6 +1034,8 @@ function summarizeSpecTasks(): string[]
 function summarizeLastRun(): string[]
 ⋮----
 const walk = (node: SuiteNode): void =>
+⋮----
+// A registered known defect that passes is also 'unexpected': its registry entry should go.
 ⋮----
 /** Counts the numbered entries of the handoff's bug-candidate list (the section titled "Bug Candidates"). */
 function countBugCandidates(path: string): number | null
@@ -1070,7 +1103,8 @@ function caseIdsInSpec(specPath: string, lineNumber: number): string[]
  * package-lock.json, and never touches Docker resources outside that prefix.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 ⋮----
 type RunResult = { readonly ok: true; readonly stdout: string } | { readonly ok: false; readonly stderr: string };
 ⋮----
@@ -1121,6 +1155,11 @@ function farmDown(prefix: string): void
 function farmVersions(prefix: string): void
 ⋮----
 function runInRunner(prefix: string, cmdArgs: readonly string[]): number
+⋮----
+// The image holds src/, tests/ and specs/: rebuild first so a run never tests older code than
+// the working tree (D4). Docker's layer cache keeps an unchanged build to seconds.
+⋮----
+/** Allure 3 history (allurerc.mjs `historyPath`): the one file under reports/ a blank-state run keeps. */
 ⋮----
 function runDemo(prefix: string, extraArgs: readonly string[]): void
 ⋮----
