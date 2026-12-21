@@ -1,6 +1,6 @@
 ---
 title: "MarsAir test exercise: submission report"
-subtitle: "Approach, issues logged, test cases, results and open questions"
+subtitle: "Approach, issues logged, the decisions behind them, test cases, results, open questions and the architecture of the suite"
 author: "Jahir Medina"
 date: 2026-12-21
 date-format: "D MMMM YYYY"
@@ -29,11 +29,16 @@ format:
     include-in-header:
       text: |
         \usepackage{microtype}
+        \usepackage{float}
+        \usepackage{tikz}
+        \usetikzlibrary{arrows.meta,fit,backgrounds}
         \renewcommand{\arraystretch}{1.25}
         \setlength{\emergencystretch}{3em}
 ---
 
 # Summary
+
+This report is my complete submission for the MarsAir exercise. It can be read on its own: the issues, the test cases, the results, my questions and the design of the test suite are all described here, and the repository holds the detail.
 
 - **Application under test:** <https://marsair.recruiting.thoughtworks.net/JahirMedina>
 - **Repository:** <https://github.com/jahirmedinacs/thoughtworks-solution>
@@ -44,9 +49,11 @@ format:
 
 Every failing test is tied to the ID of the issue that causes it. No test was weakened or skipped to make the run pass.
 
+The short IDs used throughout (US, TC, A, B, C, D and others) are explained in @sec-ids, and the terms in @sec-glossary.
+
 # Approach
 
-1. **Interpret before testing.** For each story I wrote down the rules it states and the points it leaves open. Each open point became a numbered assumption with a question for the stakeholder (section 6). Tests carry the tag of the assumption they depend on, so if an answer changes, the affected tests are easy to find.
+1. **Interpret before testing.** For each story I wrote down the rules it states and the points it leaves open. Each open point became a numbered assumption with a question for the stakeholder (@sec-questions). Tests carry the tag of the assumption they depend on, so if an answer changes, the affected tests are easy to find.
 2. **Test cases first.** Each case is a short Given/When/Then file kept next to its story. Every automated test names its case, and a check fails if a test has no case, or if an expectation changes without its case changing too.
 3. **Expected results come from the story, not from the application.** A small model computes the answer independently: which months should be offered today, which promotional codes are valid, which date pairs are possible. The tests compare the application with that model.
 4. **Data-driven coverage.** A generator builds 103 promotional codes; each invalid code breaks exactly one rule, so a failure points at one rule. Date tests cover all 36 departure and return pairs the form allows. A normal run takes a seeded random sample; a full run uses every row. The seed and the date are recorded, so any run can be repeated exactly.
@@ -77,6 +84,32 @@ Why the three Critical ratings:
 - **Issue 1:** I treat customer-facing text about availability, promotions and dates as binding. The acceptance criterion gives the sentence "Seats available! Call 0800 MARSAIR to book!"; the application shows other words ("Call now on"), and with a promotional code it inserts the promotion message in the middle of the sentence.
 - **Issue 2:** on 21 December 2026 the form still offers "July", a month already past, and reports seats available for it. A customer is told a departed flight can be booked.
 - **Issue 4:** the application reads only the four digit positions of a code. Lowercase letters, symbols, accented and non-Latin letters, wrong separators and extra characters are all accepted: the code \mbox{\texttt{\#\#1-@@@-102}} gives a 10% discount.
+
+# Decisions behind the issues
+
+The stories leave several points open, so a behaviour is a defect only against a stated reading. Before testing I recorded each reading as a decision, in `docs/decisions.md` and in each story's `interpretation.md`. Three decisions apply to every story:
+
+- **The acceptance criteria outrank the mockup.** Where the two disagree, the criterion's text is the expected result. The mockup says "Call now on 0800 MARSAIR"; the criterion does not.
+- **Customer-facing text is binding (decision D25).** A message about availability, promotions, discounts or dates must match its criterion word for word and in one piece. In a sale, the words shown to the customer can bind the seller, so a reworded, split or wrong message is a defect and not a matter of style.
+- **Every open point is a numbered assumption with a question.** The IDs below (A, B and C) are those assumptions; @sec-questions lists them with their questions.
+
+The table shows, for each issue, the story rule it breaks and the decision that makes the behaviour a defect.
+
+| Issue | Rule from the story | Decision that makes it a defect | Rests on |
+|--|--------------|----------------------|-----|
+| 1 | The criterion gives the sentence "Seats available! Call 0800 MARSAIR to book!" | D25: word for word and in one piece. B8: a promotion message goes before or after the sentence, never inside it. | Story and decision |
+| 2 | "Trips for the next two years should be searchable." | B1: "July" without a suffix is July of this year. B4: searchable months run from the current month to 24 months ahead, and a past month is never available. | Decision |
+| 3 | The check digit is "the sum of all other digits modulo 10"; the story's own example is JJ5-OPQ-320. | None needed: 5 + 3 + 2 = 10, and 10 modulo 10 is 0. | Story alone |
+| 4 | "Promotional codes are in the format XX9-XXX-999." | Symbols, wrong separators and extra characters break the format directly. A1: letters are uppercase A to Z; accepting some other letters and rejecting others is no rule at all. A2: a code is matched as typed. | Story and decision |
+| 5 | "The first digit indicates the discount percentage." | A3: a 0% discount is not a promotion, so the code is rejected. D25: "00% discount!" is malformed text in any case. | Decision |
+| 6 | The text appears "somewhere prominent"; "Clicking it takes the user to the home page." | It is not a link on any page, which breaks the rule directly. C2: "anywhere on the site" includes the results and report pages, where the text is missing. | Story and decision |
+| 7 | "Clicking the MarsAir logo on the top left." | C4: "top left" means entirely inside the top-left quarter of the screen. | Decision |
+| 8 | The schedule message appears when the return is "less than 1 year from the departure". | B3: a return before, or in the same month as, the departure is less than one year. D25: "no more seats" is then a false statement about availability. | Decision |
+| 9 | Not covered by a story. | A7: the message shows the code as typed, as text. Showing input as markup is a standard security defect. | Standard practice |
+| 10 | Not covered by a story. | C3: the home page is the search form at the base address; the same address with a final slash should open it or redirect. | Standard practice |
+
+- **Story alone:** issue 3, and the core of issues 1, 4 and 6, follow from the story's own words. No answer from the stakeholder can change them.
+- **Decision:** issues 2, 5, 7 and 8 depend on my reading. If the stakeholder answers differently, I would re-rate or close them. This is why issue 5 is Low: whether a 0% code is valid is an open question, and a 0% discount changes nothing for the customer.
 
 {{< pagebreak >}}
 
@@ -115,37 +148,192 @@ Two defects hid other defects, and I changed the tests so that this cannot happe
 - **Issue 3 hid issue 4.** At first most invalid codes were rejected, so their tests passed. They were rejected only because their digits added up to 10 or more, which issue 3 rejects anyway. I rebuilt the data so that an invalid code's digits never add up to 10 or more. Issue 4 then showed in full.
 - **Issue 1 hid issue 2.** The reworded seats message was not recognised as a seats message, so "a past departure is never available" passed on a past trip that shows seats. Tests that forbid a seats message now look for any part of it, in any wording.
 
-# Assumptions and questions for the stakeholder
+{{< pagebreak >}}
 
-Each line is an assumption the tests rely on, followed by the question I would ask.
+# Assumptions and questions for the stakeholder {#sec-questions}
+
+Each line is an assumption the tests rely on, with its ID, followed by the question I would ask.
 
 **Story 1, search**
 
-- "July" and "December" without a suffix mean this calendar year. *Which month does each label mean today?*
-- Searchable months run from the current month to 24 months ahead. *Should past months be offered at all?*
-- Nothing defines which flights are sold out; only one trip shows seats today, and it departs in the past. *Which flights have seats, and can a test environment control availability?*
-- A search with a field left on "Select..." never reports seats. *What should an incomplete search show?*
-- The seats message is shown word for word and in one piece. *May it ever be reworded or split?* The mockup says "Call now on"; the acceptance criterion does not.
+- **B1:** "July" and "December" without a suffix mean this calendar year. *Which month does each label mean today?*
+- **B4:** searchable months run from the current month to 24 months ahead, and a past month is never available. *Should past months be offered at all?*
+- **B5:** nothing defines which flights are sold out; only one trip shows seats today, and it departs in the past. *Which flights have seats, and can a test environment control availability?*
+- **B6:** a search with a field left on "Select..." never reports seats. *What should an incomplete search show?*
+- **B8:** the seats message is shown word for word and in one piece. *May it ever be reworded or split?* The mockup says "Call now on"; the acceptance criterion does not.
 - The mockup labels the return field "Arrival"; the story says "return". *Which label is intended?*
 
 **Story 2, promotional codes**
 
-- Letters are uppercase A to Z only, and a code is matched exactly as typed. *Are codes case-insensitive? Should spaces around a pasted code be trimmed?*
-- A discount digit of 0 is rejected. *Which discounts are legitimate? Is 90% intended?*
-- An empty field means no code and no message. *Please confirm.*
+- **A1, A2:** letters are uppercase A to Z only, and a code is matched exactly as typed. *Are codes case-insensitive? Should spaces around a pasted code be trimmed?*
+- **A3:** a discount digit of 0 is rejected. *Which discounts are legitimate? Is 90% intended?*
+- **A5:** an empty field means no code and no message. *Please confirm.*
+- **A7:** the "not valid" message shows the code exactly as typed, as plain text. *No question: it follows from the criterion.*
 - **Business risk in the rule itself:** a code is valid if it passes a public formula, so anyone can write a code for up to 90% off, and swapping two digits turns a 30% code into a 40% one. *Should valid codes come from a list of issued codes, with a limit on attempts?*
 
 **Story 3, link to home page**
 
-- "Prominent" means fully visible without scrolling, at desktop size (1280 × 720) and phone size (390 × 844). *What does prominent mean to you?*
-- "Anywhere on the site" includes the results pages and the "Report an issue" page. *Is the report page part of the site?*
+- **C1:** "prominent" means fully visible without scrolling, at desktop size (1280 × 720) and phone size (390 × 844). *What does prominent mean to you?*
+- **C2:** "anywhere on the site" includes the results pages and the "Report an issue" page. *Is the report page part of the site?*
+- **C3:** the home page is the search form at the application's base address. *No question.*
+- **C4:** "top left" means entirely inside the top-left quarter of the screen. *How far from the corner may the logo sit?*
 
 **Story 4, return dates**
 
-- A return exactly 12 months after departure is valid. *Is it?*
-- A return before, or in the same month as, the departure gets the "schedule is not possible" message. *Is that the intended message?*
-- An impossible schedule shows its message alone, without a seat or promotion message. *Which message wins when two apply?*
+- **B2:** a return exactly 12 months after departure is valid. *Is it?*
+- **B3:** a return before, or in the same month as, the departure gets the "schedule is not possible" message. *Is that the intended message?*
+- **B7:** an impossible schedule shows its message alone, without a seat or promotion message. *Which message wins when two apply?*
 - Both "two years from now" departures have no valid return in the list. *Should the form offer departures that cannot be booked?*
+
+{{< pagebreak >}}
+
+# Architecture of the suite
+
+The suite is written in TypeScript with Playwright. One tool, `mise`, pins every tool version and runs every action as a named task, so a laptop and a CI server run the same commands. Tests run inside a Docker container, so the browsers and libraries are the same on every machine.
+
+## What happens in a run
+
+```{=latex}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  box/.style={draw=black!55, rounded corners=2pt, fill=white, align=center, text width=27mm, minimum height=11mm, inner sep=3pt},
+  inbox/.style={box, fill=blue!6},
+  outbox/.style={box, fill=green!8},
+  extbox/.style={box, fill=orange!12},
+  planbox/.style={box, dashed, draw=black!45, text=black!65},
+  arr/.style={-{Stealth[length=2mm]}, draw=black!70, semithick},
+  parr/.style={arr, dashed, draw=black!45},
+  lbl/.style={font=\scriptsize, text=black!75, align=center, fill=white, inner sep=1.5pt}]
+  % row 1
+  \node[planbox] (ci)    at (1.5,5.9)  {CI workflows\\{\scriptsize planned}};
+  \node[box]  (mise)  at (6.3,5.9)  {\textbf{mise tasks}\\{\scriptsize one command per action}};
+  \node[box]  (gate)  at (11.1,5.9) {\textbf{Static checks}\\{\scriptsize types, lint, layers, traceability, assertions}};
+  % inputs
+  \node[inbox] (cases) at (1.5,4.2) {\textbf{Test cases}\\{\scriptsize 35 Given/When/Then files}};
+  \node[inbox] (data)  at (1.5,2.9) {\textbf{Test data}\\{\scriptsize 103 codes, 36 date pairs}};
+  \node[inbox] (known) at (1.5,1.6) {\textbf{Known defects}\\{\scriptsize failing test to issue ID}};
+  % runner
+  \node[box] (pw)  at (6.3,3.9) {\textbf{Playwright tests}\\{\scriptsize tests, flows, queries, page objects}};
+  \node[box] (br)  at (6.3,2.2) {\textbf{Browsers}\\{\scriptsize Chromium, Firefox}};
+  \begin{scope}[on background layer]
+    \node[draw=black!40, rounded corners=3pt, fill=black!4, fit=(pw)(br), inner sep=7pt, inner ysep=9pt] (runner) {};
+  \end{scope}
+  \node[font=\scriptsize, text=black!70, anchor=north] at (runner.south) {Runner container on a private Docker network};
+  % outputs and site
+  \node[outbox] (res)  at (11.1,3.9) {\textbf{Results}\\{\scriptsize verdict per test, a screenshot per step}};
+  \node[outbox] (rep)  at (15.2,3.9) {\textbf{Allure report}\\{\scriptsize with the history of runs}};
+  \node[extbox] (site) at (11.1,2.2) {\textbf{MarsAir}\\{\scriptsize the live application}};
+  \node[planbox] (farm) at (15.2,2.2) {Real Chrome and Edge\\{\scriptsize second container, planned}};
+  % arrows
+  \draw[parr] (ci) -- node[lbl,above]{same tasks} (mise);
+  \draw[arr] (mise) -- node[lbl,above]{\texttt{ci:static}} (gate);
+  \draw[arr] (mise) -- node[lbl,right]{\texttt{demo}: builds the image, starts the run} (runner.north);
+  \draw[arr] (cases.east) -- (pw.west);
+  \draw[arr] (data.east) -- (pw.west);
+  \draw[arr] (known.east) -- (pw.west);
+  \draw[arr] (pw) -- node[lbl,right]{drive} (br);
+  \draw[arr] (br) -- node[lbl,above]{HTTPS} (site);
+  \draw[arr] (pw) -- (res);
+  \draw[arr] (res) -- (rep);
+  \draw[parr] (farm) -- (site);
+\end{tikzpicture}
+\caption{The moving parts of a run. Blue: what the tests read. Green: what a run produces. Dashed: planned, not built.}
+\end{figure}
+```
+
+1. **A task starts everything.** `mise run demo` creates the private network, rebuilds the runner image from the current code and starts the run. A run can never test older code than the working tree.
+2. **The tests read three inputs.** The written test cases give each test its ID. The test data gives the rows to try. The known-defects list says which failures are already logged, and under which issue ID.
+3. **Playwright drives real browsers against the live site.** The container publishes no port; it only makes outbound requests to MarsAir.
+4. **A run produces results and evidence.** Each test gets a verdict, and each step of each test saves a screenshot. The Allure report shows both, with the history of earlier runs.
+5. **Static checks run without a browser.** `mise run ci:static` checks types, style, the direction of imports, and that tests and cases match.
+
+## Inside one test
+
+```{=latex}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+  box/.style={draw=black!55, rounded corners=2pt, fill=white, align=center, text width=33mm, minimum height=11mm, inner sep=3pt},
+  sidebox/.style={box, fill=blue!6},
+  extbox/.style={box, fill=orange!12},
+  outbox/.style={box, fill=green!8},
+  arr/.style={-{Stealth[length=2mm]}, draw=black!70, semithick},
+  lbl/.style={font=\scriptsize, text=black!75, align=center, fill=white, inner sep=1.5pt}]
+  \node[sidebox] (data)   at (1.9,6.6)  {\textbf{Test data}\\{\scriptsize codes, trips, seeded samples}};
+  \node[box]  (test)   at (8.0,6.6)  {\textbf{Test}\\{\scriptsize states the intent, compares}};
+  \node[sidebox] (oracle) at (14.1,6.6) {\textbf{Oracle}\\{\scriptsize computes the expected result from the story's rules}};
+  \node[box]  (fix)    at (8.0,4.9)  {\textbf{Fixtures}\\{\scriptsize build and hand over the parts}};
+  \node[sidebox] (known)  at (14.1,4.9) {\textbf{Known defects}\\{\scriptsize failing test to issue ID}};
+  \node[box]  (flow)   at (5.0,3.2)  {\textbf{Flow}\\{\scriptsize acts, never checks}};
+  \node[box]  (query)  at (11.0,3.2) {\textbf{Query}\\{\scriptsize reads, never acts}};
+  \node[outbox]  (step)   at (1.0,3.2)  {\textbf{Step recorder}\\{\scriptsize a screenshot after every action}};
+  \node[box]  (page)   at (8.0,1.5)  {\textbf{Page objects}\\{\scriptsize the only code that knows the page}};
+  \node[extbox]  (site)   at (14.1,1.5) {\textbf{Browser and MarsAir}};
+  \draw[arr] (data) -- node[lbl,above]{1. rows to try} (test);
+  \draw[arr] (oracle) -- node[lbl,above]{5. expected result} (test);
+  \draw[arr] (test) -- node[lbl,right]{asks for a flow and a query} (fix);
+  \draw[arr] (known) -- node[lbl,above]{marks expected\\failures} (fix);
+  \draw[arr] (fix) -- node[lbl,left,xshift=-2pt]{2. act} (flow);
+  \draw[arr] (fix) -- node[lbl,right,xshift=2pt]{4. read} (query);
+  \draw[arr] (flow) -- (page);
+  \draw[arr] (query) -- (page);
+  \draw[arr] (flow) -- (step);
+  \draw[arr] (page) -- node[lbl,above]{3. clicks, types, reads} (site);
+\end{tikzpicture}
+\caption{How the parts of the code work together in one test. The test compares what the query read (step 4) with what the oracle expects (step 5).}
+\end{figure}
+```
+
+A promotional-code test, for example, runs like this:
+
+1. The test takes a code from the test data, for example `JJ5-OPQ-320`.
+2. It asks the search flow to search for a trip with that code. The flow fills the form through the page objects, and the step recorder saves a screenshot after each action.
+3. The page objects are the only code that finds elements on the page. They find them by role and label, as a user would, never by CSS or XPath.
+4. The test asks a query for the result. The query returns the text of the results area as a plain value.
+5. The oracle works out the expected message from the story's rule (5 + 3 + 2 = 10, check digit 0, so 50% off). The test compares the two. If the test is in the known-defects list, its failure is expected and carries the issue ID. This very test fails today, under issue 3.
+
+## The layers
+
+Imports go one way only, from the top of this table to the bottom. A tool fails the check when a file imports from a layer above it.
+
+| Layer | Folder | What it does |
+|-------|---------|--------------------------|
+| Tests | `tests/e2e` | State what to do and what to expect; no page details. One file per story. |
+| Fixtures | `src/fixtures` | Build the flows and queries and hand them to the tests; apply the known-defects list. |
+| Flows | `src/flows` | Actions a user takes, such as "search for this trip". They never check anything. |
+| Queries | `src/queries` | Questions about the page, such as "what does the result say". They never act. |
+| Page objects | `src/capabilities/ui` | The search page, the results page, the header. The only place with locators. |
+| Test data | `src/data` | The generated codes, the date pairs, the seeded sampler, the known-defects list. |
+| Rules and oracles | `src/domain` | The story's rules as code: valid codes, possible schedules, exact messages. Imports nothing. |
+| Kernel | `src/core` | The step recorder that every flow action passes through. |
+| Platform | `src/platform` | Settings, the list of browsers, the report writers. |
+
+What this design buys:
+
+- **A change lands in one place.** If the page changes, only the page objects change. If a rule changes, only its oracle and its test cases change.
+- **Tests read like the cases.** A test names a trip or a code and an expected verdict; it holds no locators and no waits.
+- **The engine is reusable.** Each file is marked as either generic engine or MarsAir-specific, and engine files never import MarsAir files.
+
+## Rules that the tools enforce
+
+| Rule | Enforced by |
+|--------------------------------|----------------|
+| Imports go one way down the layers; engine code never imports MarsAir code | `check:arch` |
+| Every test names its case, and every active case has a test | `check:trace` |
+| An expectation cannot change unless its test case changes in the same change | `check:assertions` |
+| Locators live only in page objects; no raw CSS or XPath, no fixed waits | `check:lint` |
+| A failing test is marked only through the known-defects list, with an issue ID | `check:lint` and the type checker |
+| Generated files and agent settings match their sources | `check:harness` |
+
+- **Same result everywhere:** tool and library versions are pinned in lockfiles, and `mise run doctor` reports any drift.
+- **Repeatable runs:** the random seed and the date are fixed once per run and recorded with the tests, so a run can be replayed exactly.
+- **What is built:** the runner container, the two bundled browsers, the four story test files, the evidence and the Allure report, and every check above.
+- **What is planned:** the container with real Chrome and Edge, the CI workflows and the published report.
 
 # Cross-functional requirements
 
@@ -160,7 +348,7 @@ Each line is an assumption the tests rely on, followed by the question I would a
 
 - **Not built yet:** the real-browser lane, the CI workflows and the published report. They are planned, with task IDs, in `specs/101-toolchain/tasks.md`.
 - **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
-- **Next:** agree the answers in section 6, then turn the confirmed assumptions into rules and remove their tags.
+- **Next:** agree the answers in @sec-questions, then turn the confirmed assumptions into rules and remove their tags.
 
 # How to run it
 
@@ -180,6 +368,50 @@ Where to read more:
 - `specs/102-e2e-wiring/exploration.md`: the exploration notes and the triage of each run.
 - `docs/architecture.md` and `docs/decisions.md`: the design and the reasons behind it.
 - `src/data/known-defects.ts`: the link between failing tests and issue IDs.
+
+# Names and IDs used in this report {#sec-ids}
+
+Every rule, assumption, test case, decision and issue has a short ID, so that a test, a document and a bug report can point at the same thing. The same IDs are used in the repository.
+
+| ID | Stands for | Example and meaning |
+|--------|---------------|-----------------------------|
+| US1 to US4 | User Story | US2 is the second story of the problem definition, promotional codes. |
+| S, R, N, RD | A rule taken from a story's text | S1 to S5 belong to US1, R1 to R6 to US2, N1 to N3 to US3, and RD1 to US4. R4 is the check-digit rule. |
+| Q1, Q2 | A non-functional requirement from the backstory | Q1: the site looks similar across common browsers. |
+| A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4 (the dates), C1 to C4 to US3. Each has a question in @sec-questions. |
+| TC-US*n*-*nn* | Test Case of a user story | TC-US2-03 is test case 03 of US2. An ID is never reused. |
+| TC-NF-*nn* | Test Case for a Non-Functional requirement | TC-NF-01 is the accessibility case, deferred. |
+| D1 to D25 | Design decision, in `docs/decisions.md` | D25: customer-facing text is binding. |
+| Issue *n* | Issue number *n* in the application's tracker | Issue 3 is written MARSAIR-3 in the code and in the test report. |
+| T*nnn* | Task in the suite's own build plan | T118 is the planned lane with real Chrome and Edge. |
+
+- **In the code:** a test carries its IDs as tags, for example `@US1`, `@TC-US1-08` and `@assumption-B8`.
+- **Words used in a special sense** are explained in the glossary, @sec-glossary.
+
+{{< pagebreak >}}
+
+# Glossary {#sec-glossary}
+
+| Term | Meaning in this report |
+|-----------|-----------------------------------|
+| Acceptance criterion | A sentence in a story that states the expected behaviour, often with the exact message to show. |
+| Assumption | My reading of a point the story leaves open, with a question for the stakeholder. |
+| Test case | A written Given/When/Then description of one check. It exists before the automated test. |
+| Test | The automated check of a test case with one row of data, in one browser. |
+| Oracle | Code that computes the expected result from the story's rules, without looking at the application. |
+| Known defect | A failing test linked to the logged issue that causes it. |
+| Expected failure | The result of a known-defect test while its issue is open: it fails, and the run stays green. |
+| Unexpected failure | A test that fails with no logged issue behind it, or a known-defect test that starts to pass. |
+| Flaky test | A test that fails and then passes when repeated, with no change. |
+| Seeded sample | A random choice of data rows that can be repeated exactly, because the seed is recorded. |
+| Normal run, full run | A normal run uses a seeded sample of the data. A full run uses every row. |
+| Evidence | The screenshot saved after each step of each test. |
+| Flow, query, page object | The three kinds of code a test uses: a flow acts, a query reads, a page object knows the page. |
+| Fixture | Playwright's way to hand ready-made parts, here flows and queries, to a test. |
+| Runner | The Docker container in which the tests and the browsers run. |
+| mise | The tool that pins tool versions and runs every task of the suite. |
+| Allure | The tool that builds the test report, with screenshots and history. |
+| Modulo 10 | The remainder after dividing by 10. The story uses this word for the check digit: 13 modulo 10 is 3. |
 
 # Use of AI
 
