@@ -4,11 +4,12 @@
  * Enforces three invariants:
  * 1. One-way layer DAG from docs/architecture.md and AGENTS.md;
  * 2. D21 side boundary: engine files never import target-app (MarsAir) files;
- * 3. tools/ plain-Node boundary: tools/ imports only src/domain/* and src/data/random.ts.
+ * 3. Plain-Node boundary: tools/ and allurerc.mjs import only modules that need no tsconfig path aliases.
  */
 
 // Exact engine paths listed in docs/decisions.md (D21).
 const ENGINE_PATHS = [
+  '^allurerc\\.mjs$',
   '^src/core/',
   '^src/platform/',
   '^src/domain/(geometry|text)\\.ts$',
@@ -105,6 +106,29 @@ export default {
       comment: 'Plain Node does not read tsconfig paths; tools/ may import only src/domain/* and src/data/random.ts.',
       from: { path: '^tools/' },
       to: { path: '^(src|tests)/', pathNot: '^(src/domain/|src/data/random\\.ts$)' },
+    },
+    {
+      name: 'allurerc-plain-node-imports-only',
+      severity: 'error',
+      comment:
+        'Plain Node does not read tsconfig paths; allurerc.mjs may import only src/core/* and src/platform/allure-known-issues.ts.',
+      from: { path: '^allurerc\\.mjs$' },
+      to: { path: '^(src|tests|tools)/', pathNot: '^(src/core/|src/platform/allure-known-issues\\.ts$)' },
+    },
+    {
+      name: 'allure-known-issues-only-core',
+      severity: 'error',
+      comment:
+        'Plain Node loads src/platform/allure-known-issues.ts via allurerc.mjs; it may import only src/core/*, never sibling platform modules.',
+      from: { path: '^src/platform/allure-known-issues\\.ts$' },
+      to: { path: '^(src|tests|tools)/', pathNot: '^src/core/' },
+    },
+    {
+      name: 'no-importing-root-configs',
+      severity: 'error',
+      comment: 'Root config files are entry points and may not be imported by src/, tests/ or tools/.',
+      from: { path: '^(src|tests|tools)/' },
+      to: { path: '^(allurerc\\.mjs|playwright\\.config\\.ts)$' },
     },
   ],
   options: {

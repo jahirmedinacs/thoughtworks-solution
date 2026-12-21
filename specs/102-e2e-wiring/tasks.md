@@ -28,6 +28,7 @@
 ## Phase 5: Known defects
 
 - [x] T212 `src/data/known-defects.ts` (MarsAir registry); in `src/fixtures/base.ts`, the `knownDefects` option and the automatic fixture calling `testInfo.fail(true, bugId)`; `e2e.ts` sets the option
+  - Extended 2026-12-21 (D13 report view, D14 Allure adapter): each registry entry carries its tracker severity and page; `src/core/known-defect.ts` holds the shared names; `src/platform/allure-known-defects.ts` reports a known defect to Allure as failed with its bug ID, severity and issue link; `src/platform/allure-known-issues.ts`, called by `allurerc.mjs`, derives the known-issue resolutions and the "Known defects" category from the run's results.
 - [x] T213 First full local run; triage each failure into a known defect (the human logs the bug, then a registry entry) or a regression
   - Done 2026-12-21: no regressions; 10 bugs logged by the human as MARSAIR-1 to MARSAIR-10 (`exploration.md` §9–§10); 75 registry keys for bugs 1-8; the full every-row run is green (448 tests: 168 passed, 280 known defects).
 

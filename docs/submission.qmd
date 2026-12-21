@@ -29,6 +29,7 @@ format:
     include-in-header:
       text: |
         \usepackage{microtype}
+        \usepackage{xurl}
         \usepackage{float}
         \usepackage{tikz}
         \usetikzlibrary{arrows.meta,fit,backgrounds}
@@ -42,7 +43,7 @@ This report is my complete submission for the MarsAir exercise. It can be read o
 
 - **Application under test:** <https://marsair.recruiting.thoughtworks.net/JahirMedina>
 - **Repository:** <https://github.com/jahirmedinacs/thoughtworks-solution>
-- **Issues logged:** 10, in the application's own tracker ("Report an issue"): 3 Critical, 4 High, 3 Low.
+- **Issues logged:** 10, in the application's [embedded issue tracker](https://marsair.recruiting.thoughtworks.net/JahirMedina/issues) (`/JahirMedina/report/1` to `/JahirMedina/report/10`): 3 Critical, 4 High, 3 Low.
 - **Test cases:** 35 written cases: 31 automated for the four user stories, and 4 non-functional cases deferred with a written reason.
 - **Automated tests:** TypeScript and Playwright, run in a container on Chromium and Firefox.
 - **Latest full run (21 December 2026):** 448 tests, 168 passed, 280 failed as expected because of a logged issue, 0 unexpected failures, 0 flaky.
@@ -59,12 +60,12 @@ The short IDs used throughout (US, TC, A, B, C, D and others) are explained in @
 4. **Data-driven coverage.** A generator builds 103 promotional codes; each invalid code breaks exactly one rule, so a failure points at one rule. Date tests cover all 36 departure and return pairs the form allows. A normal run takes a seeded random sample; a full run uses every row. The seed and the date are recorded, so any run can be repeated exactly.
 5. **Explore, then automate.** I explored the live application by hand first (read-only), then ran the suite and traced every failure to one defect before logging anything.
 6. **Known defects stay visible.** A test that fails because of a logged issue is marked as an expected failure with the issue ID. When the issue is fixed, the test passes unexpectedly and the run turns red until the mark is removed, so a fix cannot go unnoticed.
-7. **Evidence.** Each test step saves a screenshot. The Allure report shows them with the case, the seed and the issue ID.
+7. **Evidence and report.** Each test step saves a screenshot. The Allure report shows them with the case and the seed. It shows a known defect as failed, never as passed: each one carries a link to its issue and the issue's severity, and is filed under "Known defects", apart from unexpected failures.
 8. **Respect for the shared host.** The automation never submits the "Report an issue" form: I logged every issue by hand. I ran no load tests and no security scanners.
 
 # Issues logged
 
-Severities are the ones recorded in the tracker. The ID is the issue number on the tracker's issues page.
+Severities are the ones recorded in the [application's tracker](https://marsair.recruiting.thoughtworks.net/JahirMedina/issues); each ID *n* opens at `/JahirMedina/report/<n>`.
 
 | ID | Severity | Title | Test cases |
 |---|----|------------------------|-------|
@@ -124,8 +125,52 @@ The table shows, for each issue, the story rule it breaks and the decision that 
 | Non-functional | 4 | Accessibility, visual comparison, performance, further security: deferred, each with its reason | 0 |
 
 - **Where:** the cases are in `specs/<story>/cases/`, one file per case; the tests are in `tests/e2e/`.
-- **Normal run:** a seeded sample, 82 tests per browser.
-- **Full run:** every data row, 224 tests per browser.
+- **Normal run:** a seeded sample, 82 tests per browser (164 across Chromium and Firefox).
+- **Full run:** every data row, 224 tests per browser (448 across Chromium and Firefox).
+
+## All 35 test cases
+
+Counts in the last column come from the latest full run across Chromium and Firefox (2 browsers).
+
+| Case | What it checks | Full-run result |
+|-------|----------------------------|---------------|
+| TC-US1-01 | Search form exposes departure, return and promotional code fields | 2/2 passed |
+| TC-US1-02 | Departure dropdown offers today's valid 24-month window | 0/2 passed (Issue 2) |
+| TC-US1-03 | Return dropdown offers today's valid 24-month window | 0/2 passed (Issue 2) |
+| TC-US1-04 | A searchable trip shows one seat message, never both or neither | 12/12 passed (via US4-02, 05) |
+| TC-US1-05 | Repeating the same search gives the same seat verdict | 12/12 passed |
+| TC-US1-06 | A past departure never reports seats available | 6/8 passed; 2 Issue 2 |
+| TC-US1-07 | Leaving a dropdown on "Select..." never reports seats | 26/26 passed |
+| TC-US1-08 | Seats message matches the criterion word for word and in one piece | 18/24 passed; 6 Issue 1 |
+| TC-US2-01 | Story 2 examples (`AF3-FJK-418`, `JJ5-OPQ-320`) are accepted | 2/4 passed; 2 Issue 3 |
+| TC-US2-02 | Valid codes for every discount from 10% to 90% are accepted | 8/54 passed; 46 Issue 3 |
+| TC-US2-03 | Valid codes whose digit sum wraps modulo 10 are accepted | 0/16 passed (Issue 3) |
+| TC-US2-04 | Swapping two digits keeps the check digit and raises the discount (risk) | 0/12 passed (Issue 3) |
+| TC-US2-05 | Well-formed codes with a wrong check digit are rejected | 16/16 passed |
+| TC-US2-06 | Codes with discount digit 0 are rejected | 0/12 passed (Issue 5) |
+| TC-US2-07 | Codes with lowercase letters are rejected | 0/12 passed (Issue 4) |
+| TC-US2-08 | Codes with leading, trailing or blank spaces are rejected | 8/14 passed; 6 Issue 4 |
+| TC-US2-09 | Codes with missing or wrong separators are rejected | 6/16 passed; 10 Issue 4 |
+| TC-US2-10 | Codes with wrong segment lengths are rejected | 12/16 passed; 4 Issue 4 |
+| TC-US2-11 | Codes with digits, letters or symbols in wrong positions are rejected | 8/16 passed; 8 Issue 4 |
+| TC-US2-12 | Codes with non-ASCII or look-alike letters (8 scripts/kinds) are rejected | 0/16 passed (Issue 4) |
+| TC-US2-13 | Empty promotional code field shows no promotional message | 2/2 passed |
+| TC-US3-01 | "Book a ticket..." link is visible without scrolling on 5 pages × 2 viewports | 0/20 passed (Issue 6) |
+| TC-US3-02 | Clicking "Book a ticket..." opens the home page from all 5 pages | 0/10 passed (Issue 6) |
+| TC-US3-03 | MarsAir logo sits inside the top-left quarter and opens the home page | 0/10 passed (Issue 7) |
+| TC-US3-04 | MarsAir logo and "Report an issue" link do not overlap | 10/10 passed |
+| TC-US4-01 | Return 5 or 7 months after departure shows the schedule message | 10/10 passed |
+| TC-US4-02 | Return 12 months after a future departure shows a seat message | 6/6 passed |
+| TC-US4-03 | Return before the departure month shows the schedule message | 0/30 passed (Issue 8) |
+| TC-US4-04 | Return in the same month as departure shows the schedule message | 0/12 passed (Issue 8) |
+| TC-US4-05 | Return more than 12 months after a future departure shows a seat message | 6/6 passed |
+| TC-US4-06 | Impossible schedule with a valid promo code shows only the schedule message | 10/52 passed; 42 Issue 8 |
+| TC-NF-01 | Accessibility audit with axe | Deferred (broken styling, D15) |
+| TC-NF-02 | Automated cross-browser visual comparison | Deferred (broken layout, D15) |
+| TC-NF-03 | Search response-time and load checks | Deferred (shared host, D15) |
+| TC-NF-04 | Output-encoding (Issue 9), passive HTTP headers and baseline scan | Deferred (shared host, D17) |
+
+{{< pagebreak >}}
 
 # Results of the latest full run
 
@@ -141,6 +186,7 @@ Run on 21 December 2026 with Playwright 1.66.1, on Chromium and Firefox, with ev
 
 - **Unexpected failures:** none. **Flaky tests:** none.
 - **Evidence:** 492 step screenshots, all in the Allure report.
+- **In the Allure report:** 168 passed and 280 failed. All 280 are filed under "Known defects" by severity and issue, each with its issue link; "Unexpected failures" is empty. Allure's severity scale has no High, so Critical shows as critical, High as normal and Low as minor.
 - **Both browsers agree:** no test passed in one browser and failed in the other.
 
 Two defects hid other defects, and I changed the tests so that this cannot happen again:
@@ -224,7 +270,7 @@ The suite is written in TypeScript with Playwright. One tool, `mise`, pins every
   \node[font=\scriptsize, text=black!70, anchor=north] at (runner.south) {Runner container on a private Docker network};
   % outputs and site
   \node[outbox] (res)  at (11.1,3.9) {\textbf{Results}\\{\scriptsize verdict per test, a screenshot per step}};
-  \node[outbox] (rep)  at (15.2,3.9) {\textbf{Allure report}\\{\scriptsize with the history of runs}};
+  \node[outbox] (rep)  at (15.2,3.9) {\textbf{Allure report}\\{\scriptsize known defects by severity and issue}};
   \node[extbox] (site) at (11.1,2.2) {\textbf{MarsAir}\\{\scriptsize the live application}};
   \node[planbox] (farm) at (15.2,2.2) {Real Chrome and Edge\\{\scriptsize second container, planned}};
   % arrows
@@ -310,7 +356,7 @@ Imports go one way only, from the top of this table to the bottom. A tool fails 
 | Page objects | `src/capabilities/ui` | The search page, the results page, the header. The only place with locators. |
 | Test data | `src/data` | The generated codes, the date pairs, the seeded sampler, the known-defects list. |
 | Rules and oracles | `src/domain` | The story's rules as code: valid codes, possible schedules, exact messages. Imports nothing. |
-| Kernel | `src/core` | The step recorder that every flow action passes through. |
+| Kernel | `src/core` | The step recorder that every flow action passes through, and the names a known defect carries into the report. |
 | Platform | `src/platform` | Settings, the list of browsers, the report writers. |
 
 What this design buys:
@@ -318,6 +364,14 @@ What this design buys:
 - **A change lands in one place.** If the page changes, only the page objects change. If a rule changes, only its oracle and its test cases change.
 - **Tests read like the cases.** A test names a trip or a code and an expected verdict; it holds no locators and no waits.
 - **The engine is reusable.** Each file is marked as either generic engine or MarsAir-specific, and engine files never import MarsAir files.
+
+## Levels of testing
+
+MarsAir is a server-rendered form application: submitting a search sends a form-urlencoded `POST /JahirMedina` and returns HTML at the same address, with no separate JSON API. Splitting the code into pure domain oracles, capabilities and queries lets each check sit at the cheapest level that can prove it:
+
+- **Domain oracle level (`src/domain`, no browser or network):** schedule math, promotional-code format and modulo-10 rules, exact customer-facing message checks and bounding-box geometry are pure TypeScript functions. The promotional-code generator checks itself against the promo oracle before writing the dataset.
+- **HTTP form-POST level (`T214`, planned seam):** an HTTP gateway sends `POST /JahirMedina` directly through Playwright's `APIRequestContext` and parses the HTML paragraphs into the same `SearchOutcome` value object that the UI query returns. Once wired, data-heavy promotional and date matrices can run at HTTP speed against the same oracle, without opening a browser.
+- **Browser UI end-to-end level (`tests/e2e`, Chromium and Firefox):** exercises accessible names and ARIA roles, real `<select>` options, link navigation, viewport layout boxes (catching Issues 6 and 7, which an HTTP test cannot observe) and step-by-step screenshot evidence.
 
 ## The tooling around the tests
 
@@ -412,7 +466,8 @@ The tests are one part of the suite. The rest is tooling that keeps the tests, t
 
 # Limits and next steps
 
-- **Not built yet:** the real-browser lane, the CI workflows and the published report. They are planned, with task IDs, in `specs/101-toolchain/tasks.md`.
+- **Not built yet:** the HTTP form-POST seam (`T214`), the real-browser lane (`T118`), the CI workflows (`T125`) and the published report (`T119`, `T126`). They are planned, with task IDs, in `specs/101-toolchain/tasks.md` and `specs/102-e2e-wiring/tasks.md`.
+- **Refinements parked against scope creep (`TODO.md`):** after wiring the suite and the Allure known-defect view, I reviewed every layer against SOLID, KISS, POM and Command–Query Separation and recorded the follow-up refactors in `TODO.md` (for example, post-processing Allure's public result JSON instead of subclassing `AllureReporter`, keeping Allure's severity scale out of `src/core` and `src/data`, removing the results-heading wait from `SearchPage.submit()`, and splitting `SearchPageCapability` into narrower role interfaces alongside `T214`) rather than churning a verified baseline right before submission.
 - **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
 - **Next:** agree the answers in @sec-questions, then turn the confirmed assumptions into rules and remove their tags.
 
@@ -434,6 +489,9 @@ Where to read more:
 - `specs/102-e2e-wiring/exploration.md`: the exploration notes and the triage of each run.
 - `docs/architecture.md` and `docs/decisions.md`: the design and the reasons behind it.
 - `src/data/known-defects.ts`: the link between failing tests and issue IDs.
+- `TODO.md`: post-submission SOLID, KISS, POM and CQS refinements and remaining planned tasks, parked to prevent scope creep.
+
+{{< pagebreak >}}
 
 # Names and IDs used in this report {#sec-ids}
 
@@ -468,7 +526,7 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | Test | The automated check of a test case with one row of data, in one browser. |
 | Oracle | Code that computes the expected result from the story's rules, without looking at the application. |
 | Known defect | A failing test linked to the logged issue that causes it. |
-| Expected failure | The result of a known-defect test while its issue is open: it fails, and the run stays green. |
+| Expected failure | The result of a known-defect test while its issue is open: it fails, and the run stays green. The Allure report shows it as failed, with its issue. |
 | Unexpected failure | A test that fails with no logged issue behind it, or a known-defect test that starts to pass. |
 | Flaky test | A test that fails and then passes when repeated, with no change. |
 | Seeded sample | A random choice of data rows that can be repeated exactly, because the seed is recorded. |
@@ -483,4 +541,4 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 
 # Use of AI
 
-I used an AI coding assistant to help write and review the code and the documents. The repository's rules for it are in `AGENTS.md`: it never submits the report form and never authors a commit. I logged the issues in the tracker myself, and the decisions and their reasons are recorded in `docs/decisions.md`.
+I used an AI coding assistant to help write and review the code and the documents. The repository's rules for it are in `AGENTS.md`: it never submits the report form and never authors a commit. I logged the issues in the tracker myself, critically reviewed the generated code against SOLID, KISS and POM (parking post-submission refactors in `TODO.md`), and recorded every design decision and its reason in `docs/decisions.md`.

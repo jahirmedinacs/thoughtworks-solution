@@ -10,6 +10,7 @@ src/
       site-header.ts
   core/
     evidence.ts
+    known-defect.ts
     step.ts
   data/
     known-defects.ts
@@ -32,6 +33,8 @@ src/
     navigation-flow.ts
     search-flow.ts
   platform/
+    allure-known-defects.ts
+    allure-known-issues.ts
     config.ts
     projects.ts
     reporters.ts
@@ -295,6 +298,31 @@ export class NullEvidenceRecorder implements EvidenceRecorder
 async runStep<T>(_title: string, action: () => Promise<T>): Promise<T>
 ```
 
+## File: src/core/known-defect.ts
+```typescript
+/**
+ * Known-defect vocabulary (D13, D21 Engine): the names shared by the fixture that marks a
+ * test (src/fixtures/base.ts), the Allure adapter (src/platform/allure-known-defects.ts) and
+ * the Allure rule builder (src/platform/allure-known-issues.ts, loaded by allurerc.mjs), so no
+ * name is written twice. Plain Node loads this file through allurerc.mjs, which is why it must
+ * import nothing (the core layer's rule, checked by check:arch).
+ */
+⋮----
+/** Severity on Allure's scale; a target app maps its tracker's own scale to it. */
+export type DefectSeverity = 'blocker' | 'critical' | 'normal' | 'minor' | 'trivial';
+⋮----
+/**
+ * Test annotations that carry a known defect to every reporter. The bug ID itself travels in
+ * Playwright's own `fail` annotation, which `testInfo.fail(true, bugId)` adds.
+ */
+⋮----
+/** `<bug ID>: <summary>`, or the bug ID alone. */
+⋮----
+/** Absolute address of the bug in its tracker. */
+⋮----
+/** Allure labels and tag set on a known defect's result; allure-known-issues.ts reads them back. */
+```
+
 ## File: src/core/step.ts
 ```typescript
 /**
@@ -335,16 +363,26 @@ export function step<This extends HasEvidence, Args extends unknown[], Return>(
  * One defect object can be shared by many keys, so a bug's ID and summary are written once.
  * Populate entries ONLY after a human logs the bug in MarsAir's "Report an issue" tracker.
  *
+ * Each bug also carries its tracker severity and its tracker page, which the reports show (D13).
  * Bug IDs are the tracker's issue numbers (`MARSAIR-<n>` = /JahirMedina/report/<n>), logged 2026-12-21;
  * keys derived from the full every-row run triaged in specs/102-e2e-wiring/exploration.md §10.
  * Bugs 9 (reflected HTML injection) and 10 (trailing-slash 404) have no running test, so no key.
  */
+/** The tracker's severities, as logged, on the engine's (Allure's) scale. */
+⋮----
+type TrackerSeverity = keyof typeof SEVERITY;
+⋮----
 export type MarsAirDefect = {
   readonly bugId: string;
   readonly summary: string;
+  readonly severity: (typeof SEVERITY)[TrackerSeverity];
+  /** The bug's page in the tracker, relative to the base URL. */
+  readonly url: string;
 };
 ⋮----
-const bug = (n: number, summary: string): MarsAirDefect =>
+/** The bug's page in the tracker, relative to the base URL. */
+⋮----
+const bug = (n: number, severity: TrackerSeverity, summary: string): MarsAirDefect =>
 ⋮----
 // TC-US1-02: bug 2 (whole case)
 ⋮----
@@ -664,13 +702,16 @@ export type TripSelection = {
  *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
  * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
  *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
- *   annotation, without importing any target-app data here (D13, D21). A key is
+ *   annotation, plus the bug's severity and address when the registry gives them, without
+ *   importing any target-app data here (D13, D21). The annotations reach every reporter;
+ *   src/platform/allure-known-defects.ts turns them into Allure's known-issue view. A key is
  *   `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case), where the
  *   case ID is the primary one; a bare title is never a key, because titles repeat across cases.
  */
 import { test as base, expect } from '@playwright/test';
 import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
 import type { EvidenceRecorder } from '@core/evidence';
+import { DEFECT_ANNOTATION, type DefectSeverity } from '@core/known-defect';
 import { runSettings } from '@platform/config';
 ⋮----
 /** Per-run values any spec may need at collection time, before a fixture exists. */
@@ -679,7 +720,12 @@ export type RunContext = typeof runSettings;
 export type KnownDefectEntry = {
   readonly bugId: string;
   readonly summary?: string;
+  readonly severity?: DefectSeverity;
+  /** The bug's page in its tracker: absolute, or relative to the run's base URL. */
+  readonly url?: string;
 };
+⋮----
+/** The bug's page in its tracker: absolute, or relative to the run's base URL. */
 ⋮----
 export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
 ⋮----
@@ -858,6 +904,121 @@ constructor(searchPage: SearchPageCapability, evidence: EvidenceRecorder)
 async forTrip(trip: TripSelection, options?: { readonly promoCode?: string }): Promise<void>
 ```
 
+## File: src/platform/allure-known-defects.ts
+```typescript
+/**
+ * Allure adapter for known defects (D13 report view, D14, D21 Engine).
+ *
+ * Playwright reports a known defect as an expected failure, and the stock Allure reporter
+ * turns every expected outcome into "passed", so a logged bug would look green in Allure.
+ * This reporter extends the stock one and changes one thing: when a test fails as expected
+ * and names its bug, Allure receives it as a failure that says so:
+ * - the status is failed (or broken on a timeout), with the real error;
+ * - the error message starts with `[<bug ID>]`, which src/platform/allure-known-issues.ts
+ *   matches to a known-issue resolution;
+ * - the result carries the bug's severity, its issue link and the labels in DEFECT_LABEL.
+ *
+ * Playwright's own verdict is untouched: the run still passes on known defects (D13).
+ * A known defect that passes is left to the stock reporter, which reports it as failed.
+ */
+import type { TestCase, TestResult } from '@playwright/test/reporter';
+import { AllureReporter } from 'allure-playwright';
+import { DEFECT_ANNOTATION, DEFECT_LABEL } from '@core/known-defect';
+⋮----
+/** Content type of allure-js-commons' runtime messages, the reporter's own channel for metadata. */
+⋮----
+type KnownDefect = {
+  readonly bugId: string;
+  readonly title: string;
+  readonly severity: string | undefined;
+  readonly url: string | undefined;
+};
+⋮----
+function knownDefectOf(test: TestCase, result: TestResult): KnownDefect | undefined
+⋮----
+const described = (type: string) =>
+⋮----
+function allureMetadata(defect: KnownDefect): TestResult['attachments'][number]
+⋮----
+export default class KnownDefectAllureReporter extends AllureReporter
+⋮----
+override async onTestEnd(test: TestCase, result: TestResult): Promise<void>
+⋮----
+// Views, not copies: Playwright's own objects stay as they are for the other reporters.
+```
+
+## File: src/platform/allure-known-issues.ts
+```typescript
+/**
+ * Builds Allure 3's failure categories and known-issue resolutions from the run's own results
+ * (specs/102-e2e-wiring T212, D2, D13 report view, D21 Engine).
+ *
+ * The Allure adapter (src/platform/allure-known-defects.ts) labels each known defect's result
+ * with its bug ID, title and issue link, and starts its error message with `[<bug ID>]`. From
+ * those labels this module derives:
+ * - the category "Known defects", grouped by severity and bug, ahead of "Unexpected failures";
+ * - one known-issue resolution per bug, matched by that message prefix, with the bug's link.
+ *
+ * Plain Node loads this file through allurerc.mjs without tsconfig path aliases, so its import
+ * into src/core/ uses a relative .ts path (enforced by check:arch).
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DEFECT_LABEL } from '../core/known-defect.ts';
+⋮----
+type AllureResultRecord = {
+  readonly labels?: readonly { readonly name?: string; readonly value?: string }[];
+  readonly links?: readonly { readonly type?: string; readonly name?: string; readonly url?: string }[];
+};
+⋮----
+type DefectRecord = {
+  readonly title: string;
+  readonly url: string | undefined;
+};
+⋮----
+type AllureCategory = {
+  readonly name: string;
+  readonly matchers: {
+    readonly statuses: readonly (typeof FAILURES)[number][];
+    readonly labels?: Readonly<Record<string, RegExp>>;
+  };
+  readonly groupBy?: readonly ('severity' | { readonly label: string })[];
+};
+⋮----
+type AllureResolutionRule =
+  | {
+      readonly messageRegexp: string;
+      readonly comment: string;
+      readonly resolution: 'issue';
+      readonly issue: { readonly id: string; readonly type: string };
+    }
+  | {
+      readonly messageRegexp: string;
+      readonly comment: string;
+      readonly resolution: 'accepted';
+    };
+⋮----
+type AllureKnownIssues = {
+  readonly categories: readonly AllureCategory[];
+  readonly resolutions: {
+    readonly links: Readonly<Record<string, { readonly urlTemplate: string }>>;
+    readonly rules: readonly AllureResolutionRule[];
+  };
+};
+⋮----
+const escapeRegExp = (text: string): string =>
+⋮----
+/** Every known defect named in the results: bug ID -> { title, url }. */
+function knownDefectsIn(resultsDir: string): ReadonlyMap<string, DefectRecord>
+⋮----
+const label = (name: string): string | undefined =>
+⋮----
+export function buildKnownIssues(resultsDir: string): AllureKnownIssues
+⋮----
+// Allure builds an issue link from a template with one %s. Each bug has its own page,
+// so its template is that page with the bug ID as the fragment.
+```
+
 ## File: src/platform/config.ts
 ```typescript
 /**
@@ -896,11 +1057,13 @@ export function buildProjects(settings: RunSettings): PlaywrightTestProject[]
  * Reporter composer (specs/102-e2e-wiring T210, D2, D14, D21 Engine).
  *
  * Writes all generated outputs under reports/:
- * - allure-results (Allure 3 input, step-level JPEG attachments)
+ * - allure-results (Allure 3 input, step-level JPEG attachments), written by the stock Allure
+ *   reporter extended in allure-known-defects.ts, so known defects show as failed with their bug
  * - results.json (machine input for traceability and overview)
  * - blob-report (sharded Playwright HTML merge input)
  * - html-report (engineer detail report)
  */
+import { fileURLToPath } from 'node:url';
 import type { ReporterDescription } from '@playwright/test';
 ⋮----
 export function buildReporters(): ReporterDescription[]

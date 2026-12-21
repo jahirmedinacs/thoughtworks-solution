@@ -6,13 +6,16 @@
  *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
  * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
  *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
- *   annotation, without importing any target-app data here (D13, D21). A key is
+ *   annotation, plus the bug's severity and address when the registry gives them, without
+ *   importing any target-app data here (D13, D21). The annotations reach every reporter;
+ *   src/platform/allure-known-defects.ts turns them into Allure's known-issue view. A key is
  *   `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case), where the
  *   case ID is the primary one; a bare title is never a key, because titles repeat across cases.
  */
 import { test as base, expect } from '@playwright/test';
 import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
 import type { EvidenceRecorder } from '@core/evidence';
+import { DEFECT_ANNOTATION, type DefectSeverity } from '@core/known-defect';
 import { runSettings } from '@platform/config';
 
 /** Per-run values any spec may need at collection time, before a fixture exists. */
@@ -22,6 +25,9 @@ export const runContext: RunContext = runSettings;
 export type KnownDefectEntry = {
   readonly bugId: string;
   readonly summary?: string;
+  readonly severity?: DefectSeverity;
+  /** The bug's page in its tracker: absolute, or relative to the run's base URL. */
+  readonly url?: string;
 };
 
 export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
@@ -48,14 +54,21 @@ export const test = base.extend<EngineFixtures>({
   },
 
   applyKnownDefects: [
-    async ({ knownDefects }, use, testInfo) => {
+    async ({ knownDefects, baseURL }, use, testInfo) => {
       const caseId = primaryCaseId(testInfo.tags);
       const entry = caseId ? (knownDefects[`${caseId} › ${testInfo.title}`] ?? knownDefects[caseId]) : undefined;
       if (entry) {
         testInfo.annotations.push({
-          type: 'issue',
+          type: DEFECT_ANNOTATION.issue,
           description: entry.summary ? `${entry.bugId}: ${entry.summary}` : entry.bugId,
         });
+        if (entry.severity) {
+          testInfo.annotations.push({ type: DEFECT_ANNOTATION.severity, description: entry.severity });
+        }
+        if (entry.url) {
+          const address = baseURL ? new URL(entry.url, baseURL).href : entry.url;
+          testInfo.annotations.push({ type: DEFECT_ANNOTATION.url, description: address });
+        }
         testInfo.fail(true, entry.bugId);
       }
       await use();

@@ -14,25 +14,38 @@
  * One defect object can be shared by many keys, so a bug's ID and summary are written once.
  * Populate entries ONLY after a human logs the bug in MarsAir's "Report an issue" tracker.
  *
+ * Each bug also carries its tracker severity and its tracker page, which the reports show (D13).
  * Bug IDs are the tracker's issue numbers (`MARSAIR-<n>` = /JahirMedina/report/<n>), logged 2026-12-21;
  * keys derived from the full every-row run triaged in specs/102-e2e-wiring/exploration.md §10.
  * Bugs 9 (reflected HTML injection) and 10 (trailing-slash 404) have no running test, so no key.
  */
+/** The tracker's severities, as logged, on the engine's (Allure's) scale. */
+const SEVERITY = { Critical: 'critical', High: 'normal', Low: 'minor' } as const;
+type TrackerSeverity = keyof typeof SEVERITY;
+
 export type MarsAirDefect = {
   readonly bugId: string;
   readonly summary: string;
+  readonly severity: (typeof SEVERITY)[TrackerSeverity];
+  /** The bug's page in the tracker, relative to the base URL. */
+  readonly url: string;
 };
 
-const bug = (n: number, summary: string): MarsAirDefect => ({ bugId: `MARSAIR-${n}`, summary });
+const bug = (n: number, severity: TrackerSeverity, summary: string): MarsAirDefect => ({
+  bugId: `MARSAIR-${n}`,
+  summary,
+  severity: SEVERITY[severity],
+  url: `report/${n}`,
+});
 
-const BUG_1 = bug(1, '[US1] Seats message wording differs from the acceptance criterion and is split by the promo message');
-const BUG_2 = bug(2, '[US1] Past month "July" is still offered and reported with seats available');
-const BUG_3 = bug(3, '[US2] Valid promo codes whose check digit wraps past 10 are rejected (incl. JJ5-OPQ-320)');
-const BUG_4 = bug(4, '[US2] Promo code format is not validated: any characters accepted if the digits line up');
-const BUG_5 = bug(5, '[US2] Zero-discount codes are accepted and shown as "00% discount!"');
-const BUG_6 = bug(6, '[US3] "Book a ticket to the red planet now!" is not a link on any page');
-const BUG_7 = bug(7, '[US3] MarsAir logo is clipped 7px above the top of the viewport on every page');
-const BUG_8 = bug(8, '[US4] Return before or in the departure month shows "no more seats" instead of the schedule message');
+const BUG_1 = bug(1, 'Critical', '[US1] Seats message wording differs from the acceptance criterion and is split by the promo message');
+const BUG_2 = bug(2, 'Critical', '[US1] Past month "July" is still offered and reported with seats available');
+const BUG_3 = bug(3, 'High', '[US2] Valid promo codes whose check digit wraps past 10 are rejected (incl. JJ5-OPQ-320)');
+const BUG_4 = bug(4, 'Critical', '[US2] Promo code format is not validated: any characters accepted if the digits line up');
+const BUG_5 = bug(5, 'Low', '[US2] Zero-discount codes are accepted and shown as "00% discount!"');
+const BUG_6 = bug(6, 'High', '[US3] "Book a ticket to the red planet now!" is not a link on any page');
+const BUG_7 = bug(7, 'Low', '[US3] MarsAir logo is clipped 7px above the top of the viewport on every page');
+const BUG_8 = bug(8, 'High', '[US4] Return before or in the departure month shows "no more seats" instead of the schedule message');
 
 export const KNOWN_DEFECTS: Readonly<Record<string, MarsAirDefect>> = {
   // TC-US1-02: bug 2 (whole case)

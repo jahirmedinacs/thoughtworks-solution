@@ -22,7 +22,7 @@ run = "npx eslint ."
 ["check:arch"]
 description = "Layer rules with dependency-cruiser"
 depends = ["deps"]
-run = "npx depcruise --config .dependency-cruiser.mjs src tests tools"
+run = "npx depcruise --config .dependency-cruiser.mjs src tests tools allurerc.mjs"
 
 ["check:unused"]
 description = "Unused files and exports with knip"

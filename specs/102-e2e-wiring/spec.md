@@ -44,7 +44,7 @@ The platform composes reporters (list, HTML, JSON, blob, Allure) and projects by
 
 Each failing test that exposes a bug the human has logged is registered once in `src/data/known-defects.ts`; an automatic fixture marks it as an expected failure with its bug ID (D13).
 
-**Independent Test**: with a registry entry, the test reports as an expected failure carrying the bug ID; when the bug is fixed, it turns red.
+**Independent Test**: with a registry entry, the test reports as an expected failure carrying the bug ID, and appears in Allure as failed under "Known defects" with its bug ID, severity and issue link; when the bug is fixed, it turns red.
 
 ### User Story 6 - API seam (Priority: P3, ready for)
 
@@ -64,6 +64,7 @@ The HTTP layer sends the search form request directly and maps the HTML response
 - **FR-208**: No code submits the report-an-issue form; `NavigationFlow` only opens that page.
 - **FR-209**: The known-defects registry is typed so that a bug ID is required for every entry.
 - **FR-210**: Reporters write under `reports/`: `allure-results`, `results.json`, `blob-report`, `html-report`.
+- **FR-211**: A known defect appears in Allure as failed with its bug ID, severity and issue link under the "Known defects" category, while a failure with no logged bug appears under "Unexpected failures"; Playwright's verdict and exit status stay unchanged (D13).
 
 ## Success Criteria
 

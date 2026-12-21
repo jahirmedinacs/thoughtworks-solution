@@ -23,6 +23,7 @@ Explore the live app first and record what the contracts need, then implement on
 | Layer | File | Implements |
 | --- | --- | --- |
 | core | `src/core/evidence.ts` | `EvidenceRecorder` port and `NullEvidenceRecorder` |
+| core | `src/core/known-defect.ts` | Known-defect vocabulary: severity scale, annotation and Allure label names shared by the fixture, the Allure adapter and `src/platform/allure-known-issues.ts` |
 | core | `src/core/step.ts` | `@step` decorator: wraps a flow method in `test.step` and captures evidence in `finally` |
 | capabilities | `src/capabilities/ui/site-header.ts` | Logo, book link, report link (component, composed into pages) |
 | capabilities | `src/capabilities/ui/search-page.ts` | Dropdowns, promotional field, submit |
@@ -35,9 +36,11 @@ Explore the live app first and record what the contracts need, then implement on
 | fixtures | `src/fixtures/e2e.ts` (exists; MarsAir) | Extends `base.ts`; replace `notWiredYet` with flows and queries; set `knownDefects` from `src/data/known-defects.ts` |
 | data | `src/data/known-defects.ts` | Registry: `<case ID> › <test title>` (one row) or `<case ID>` (every test of the case) to bug ID; the case ID is the primary one, and a bare title is not a key |
 | platform | `src/platform/reporters.ts`, `src/platform/projects.ts` | Reporter composer; lane composer (bundled, farm, BrowserStack Null Object) |
-| root | `allurerc.mjs` | Allure 3 config with `historyPath` |
+| platform | `src/platform/allure-known-defects.ts` | Allure reporter extended so a known defect is reported as failed with its bug ID, severity and issue link (D13 report view) |
+| platform | `src/platform/allure-known-issues.ts` | Reads the run's Allure results and builds the "Known defects" category and known-issue resolutions for `allurerc.mjs` |
+| root | `allurerc.mjs` | Allure 3 config (`historyPath`, `knownIssuesPath`), calling `src/platform/allure-known-issues.ts` |
 
-Dependencies to add, pinned exactly: `allure-playwright`. Browsers for local runs: `npx playwright install chromium firefox` (in containers the image provides them).
+Dependencies to add, pinned exactly: `allure-playwright`. Because `src/platform/allure-known-defects.ts` relies on `allure-playwright` 3.16.0 internals (`statusToAllureStats` compares `status` with `expectedStatus`, and runtime metadata attachments are read in `onTestEnd`), re-verify the Allure view before upgrading. Browsers for local runs: `npx playwright install chromium firefox` (in containers the image provides them).
 
 ## Design rules
 

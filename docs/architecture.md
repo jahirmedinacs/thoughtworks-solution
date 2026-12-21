@@ -144,7 +144,7 @@ Flows and queries also use domain values and core directly, and tests read domai
 | --- | --- | --- | --- |
 | `src/domain` | Value types (`TripSelection`, `FlightMonth`, `PromoVerdict`, `SearchOutcome`, `Box`), rules and test oracles (`evaluatePromo`, `classifyTrip`, `expectSearch`, `seatVerdictOf`) | Value Object, Specification, Test Oracle | Nothing |
 | `src/data` | Datasets and their Zod-validated loaders, trip pairs and groups, the site page set, seeded samplers, the known-defects registry; builders when a test needs one. Generators live in `tools/` | Factory, Builder | `domain` |
-| `src/core` | `@step` decorator, `EvidenceRecorder` port, typed errors | Decorator, Null Object | Nothing |
+| `src/core` | `@step` decorator, `EvidenceRecorder` port, typed errors, known-defect names shared by the fixture, the Allure adapter and `allure-known-issues.ts` | Decorator, Null Object | Nothing |
 | `src/capabilities/ui` | Page objects and component objects (`SiteHeader` composed into every page), role interfaces (`SearchForm`, `ResultView`, `Navigation`) | Page Object, Component Object, composition over inheritance | `core`, `domain` |
 | `src/capabilities/api` | `HttpPort` with an adapter on `APIRequestContext`, gateways, Zod contracts, response-to-domain mapping | Port and Adapter, Gateway, Anti-corruption layer | `core`, `domain` |
 | `src/flows` | Business actions; never assert | Facade, Command | Capability interfaces, `domain`, `core` |
@@ -172,7 +172,7 @@ Conventions:
 - No `BasePage` class: shared behaviour comes from composed components.
 - No separate unit-test layer for suite code (KISS): strict types, Zod, linters, dependency rules and the harness gates carry correctness.
 - Path aliases are relative (`"@domain/*": ["./src/domain/*"]`) with no `baseUrl`, which TypeScript 7 rejects; the suite pins TypeScript 6.0.3 until its linters support 7 (D23).
-- Relative imports inside a layer carry the `.ts` extension, as Node's type stripping requires; imports across layers use the aliases, which tsc and Playwright resolve from tsconfig `paths`. Plain Node does not read `paths`, so scripts in `tools/` import only `src/domain/*` and `src/data/random.ts`, whose imports are all relative (enforced by `check:arch`).
+- Relative imports inside a layer carry the `.ts` extension, as Node's type stripping requires; imports across layers use the aliases, which tsc and Playwright resolve from tsconfig `paths`. Plain Node does not read `paths`, so scripts in `tools/` import only `src/domain/*` and `src/data/random.ts`, and `allurerc.mjs` imports only `src/core/*` and `src/platform/allure-known-issues.ts`, whose imports are all relative (enforced by `check:arch`).
 - JSON imports declare `with { type: 'json' }`, as ES modules require.
 - Specs depend only on the shapes in `src/fixtures/contracts.ts`; until a fixture is wired, it fails loudly with its own name, so no spec can pass by accident.
 - Per-run values (`TEST_SEED`, `TEST_TODAY`, `PICK_ALL`) are fixed once in the main process by `src/platform/config.ts`, which `playwright.config.ts` imports; every worker inherits them, so all workers draw the same samples and judge dates against the same month.
@@ -212,8 +212,9 @@ Every expected result comes from a baseline case or a domain oracle, never from 
 
 **Known defects**
 
-- A test that exposes a logged bug is registered in `src/data/known-defects.ts`, where the type requires a bug ID from the application’s own “Report an issue” tracker; an automatic fixture in `src/fixtures/base.ts`, which receives the registry through its `knownDefects` option, marks it as an expected failure with `testInfo.fail()` and an `issue` annotation.
+- A test that exposes a logged bug is registered in `src/data/known-defects.ts`, where the type requires a bug ID from the application’s own “Report an issue” tracker; an automatic fixture in `src/fixtures/base.ts`, which receives the registry through its `knownDefects` option, marks it as an expected failure with `testInfo.fail()` and an `issue` annotation, plus the bug’s severity and tracker address.
 - The pipeline stays green on known bugs, turns red on new regressions, and turns red when a known bug is fixed, so the marker is removed instead of going stale.
+- The Allure report shows a known defect as failed, never as passed: `src/platform/allure-known-defects.ts` extends the stock Allure reporter, which would record an expected failure as passed. Each such result carries its bug ID, severity (the registry maps the tracker's scale to Allure's: Critical shows as critical, High as normal and Low as minor) and issue link, falls under the category “Known defects” (grouped by severity and bug) and has a known-issue resolution; a failure with no logged bug falls under “Unexpected failures”. `src/platform/allure-known-issues.ts`, called by `allurerc.mjs`, derives these rules from the run’s own results.
 - Lint rejects `test.fail()` in spec files: the registry is the only way to mark a known defect, so data-driven specs stay free of conditionals.
 
 **Assertion integrity (constitution rule)**
@@ -261,7 +262,7 @@ reports/evidence/<case-id>/<variant>/<project>/attempt-<n>/<NN>-<step>.jpg
 
 | Report | Built from | Audience | Published |
 | --- | --- | --- | --- |
-| Allure 3 | `allure-results` merged from all shards, `history.jsonl` for trends | Client, product owner, team | GitHub Pages, every main and nightly run |
+| Allure 3 | `allure-results` merged from all shards, `history.jsonl` for trends; known defects shown as failed, by severity and issue | Client, product owner, team | GitHub Pages, every main and nightly run |
 | Overview | Baseline cases, merged JSON results, bug IDs | Client, product owner | GitHub Pages, with Allure |
 | Playwright HTML | Merged blob reports | Engineers | GitHub Pages and CI artifacts |
 | Run summary | Merged JSON results | Whoever opens the CI run | CI job summary |

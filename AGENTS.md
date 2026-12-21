@@ -43,7 +43,7 @@ A task that prints `is planned: specs/101-toolchain/tasks.md T<nnn>` is not buil
 | Capabilities (pages, components, HTTP) | `src/capabilities/` | `@capabilities/*` | domain, core |
 | Test data, builders, samplers | `src/data/` | `@data/*` | domain |
 | Oracles, value objects, rules | `src/domain/` | `@domain/*` | nothing |
-| Kernel (`@step`, evidence port) | `src/core/` | `@core/*` | nothing |
+| Kernel (`@step`, evidence port, known-defect names) | `src/core/` | `@core/*` | nothing |
 | Config, projects, reporters | `src/platform/` | `@platform/*` | core |
 
 Specs depend only on the shapes in `src/fixtures/contracts.ts`.
@@ -57,7 +57,7 @@ Each file also belongs to a side, the engine or the target app (MarsAir); `docs/
 - `test.fail()` in a spec file: a known defect goes in `src/data/known-defects.ts` with its bug ID.
 - An import that points up the layer map.
 - An engine file importing a target-app file (D21).
-- A script in `tools/` importing anything in `src/` other than `src/domain/*` and `src/data/random.ts`: plain Node does not resolve the aliases.
+- A script in `tools/` importing anything in `src/` other than `src/domain/*` and `src/data/random.ts`, or `allurerc.mjs` importing anything other than `src/core/*` and `src/platform/allure-known-issues.ts`: plain Node does not resolve the aliases.
 - Importing `test` or `expect` from `@playwright/test` anywhere but `src/fixtures/base.ts`; types and config helpers are fine.
 - Locators outside `src/capabilities`, raw CSS or XPath, fixed waits.
 - `process.env` read anywhere in `src/` except `src/platform/config.ts`.
@@ -74,4 +74,4 @@ Each file also belongs to a side, the engine or the target app (MarsAir); `docs/
 
 ## Harness status
 
-Built: this file, the constitution, the mise tasks above, the full static gate (`check:types`, `check:lint`, `check:arch`, `check:unused`, `check:trace`, `check:assertions`, `check:harness`, `ci:static`, `agent:check`, `pre-commit`), the committed Tree-sitter repo map `.agents/repo-map.md` (`agent:map`, settings in `repomix.config.json`), rendered Playwright MCP configs (`.agents/mcp.json` → `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json` via `agent:sync`), local headed Playwright MCP (`agent:mcp`), session-start context (`agent:context`), the container runner & network (`net:up`, `net:check`, `container:nuke`, `image:build`, `test:quick`), the wired E2E page layer (`specs/102-e2e-wiring` T201–T212), and the known-defects registry with its logged bug IDs (T213). Planned in `specs/101-toolchain/tasks.md`: the real-browser lane (T118), the guard and verify hooks (T123-T124), CI workflows (T125), report merge/publish (T119, T126), the agents' `tools` container (T127) and the git hook (T128).
+Built: this file, the constitution, the mise tasks above, the full static gate (`check:types`, `check:lint`, `check:arch`, `check:unused`, `check:trace`, `check:assertions`, `check:harness`, `ci:static`, `agent:check`, `pre-commit`), the committed Tree-sitter repo map `.agents/repo-map.md` (`agent:map`, settings in `repomix.config.json`), rendered Playwright MCP configs (`.agents/mcp.json` → `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json` via `agent:sync`), local headed Playwright MCP (`agent:mcp`), session-start context (`agent:context`), the container runner & network (`net:up`, `net:check`, `container:nuke`, `image:build`, `test:quick`), the wired E2E page layer (`specs/102-e2e-wiring` T201–T212), and the known-defects registry with its logged bug IDs (T213) and its Allure view, where a known defect shows as failed with its bug, severity and issue link (D13). Planned in `specs/101-toolchain/tasks.md`: the real-browser lane (T118), the guard and verify hooks (T123-T124), CI workflows (T125), report merge/publish (T119, T126), the agents' `tools` container (T127) and the git hook (T128).
