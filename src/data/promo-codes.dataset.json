@@ -1,0 +1,866 @@
+{
+  "generator": "tools/generate-promo-codes.ts",
+  "interpretation": "specs/002-promo-codes/interpretation.md",
+  "seed": 20261221,
+  "subsets": [
+    {
+      "name": "spec examples",
+      "caseId": "TC-US2-01",
+      "pick": "all",
+      "tags": [],
+      "codes": [
+        {
+          "input": "AF3-FJK-418",
+          "verdict": "applied",
+          "discountPercent": 30,
+          "expectedMessage": "Promotional code AF3-FJK-418 used: 30% discount!",
+          "note": "Story 2 example: 3 + 4 + 1 = 8"
+        },
+        {
+          "input": "JJ5-OPQ-320",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code JJ5-OPQ-320 used: 50% discount!",
+          "note": "Story 2 example: 5 + 3 + 2 = 10, check digit 0"
+        }
+      ]
+    },
+    {
+      "name": "valid 10% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "EF1-KMQ-663",
+          "verdict": "applied",
+          "discountPercent": 10,
+          "expectedMessage": "Promotional code EF1-KMQ-663 used: 10% discount!"
+        },
+        {
+          "input": "EP1-ZCN-023",
+          "verdict": "applied",
+          "discountPercent": 10,
+          "expectedMessage": "Promotional code EP1-ZCN-023 used: 10% discount!"
+        },
+        {
+          "input": "KP1-IMJ-315",
+          "verdict": "applied",
+          "discountPercent": 10,
+          "expectedMessage": "Promotional code KP1-IMJ-315 used: 10% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 20% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "TU2-MRV-079",
+          "verdict": "applied",
+          "discountPercent": 20,
+          "expectedMessage": "Promotional code TU2-MRV-079 used: 20% discount!"
+        },
+        {
+          "input": "EG2-OJC-495",
+          "verdict": "applied",
+          "discountPercent": 20,
+          "expectedMessage": "Promotional code EG2-OJC-495 used: 20% discount!"
+        },
+        {
+          "input": "TE2-ZDM-451",
+          "verdict": "applied",
+          "discountPercent": 20,
+          "expectedMessage": "Promotional code TE2-ZDM-451 used: 20% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 30% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "QO3-MOH-913",
+          "verdict": "applied",
+          "discountPercent": 30,
+          "expectedMessage": "Promotional code QO3-MOH-913 used: 30% discount!"
+        },
+        {
+          "input": "VP3-PMC-654",
+          "verdict": "applied",
+          "discountPercent": 30,
+          "expectedMessage": "Promotional code VP3-PMC-654 used: 30% discount!"
+        },
+        {
+          "input": "SK3-TPH-632",
+          "verdict": "applied",
+          "discountPercent": 30,
+          "expectedMessage": "Promotional code SK3-TPH-632 used: 30% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 40% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "SL4-WMD-778",
+          "verdict": "applied",
+          "discountPercent": 40,
+          "expectedMessage": "Promotional code SL4-WMD-778 used: 40% discount!"
+        },
+        {
+          "input": "IW4-XST-914",
+          "verdict": "applied",
+          "discountPercent": 40,
+          "expectedMessage": "Promotional code IW4-XST-914 used: 40% discount!"
+        },
+        {
+          "input": "RH4-WRO-217",
+          "verdict": "applied",
+          "discountPercent": 40,
+          "expectedMessage": "Promotional code RH4-WRO-217 used: 40% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 50% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "TO5-AZN-342",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code TO5-AZN-342 used: 50% discount!"
+        },
+        {
+          "input": "JH5-CRF-353",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code JH5-CRF-353 used: 50% discount!"
+        },
+        {
+          "input": "DX5-JLS-285",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code DX5-JLS-285 used: 50% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 60% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "YH6-ZGV-321",
+          "verdict": "applied",
+          "discountPercent": 60,
+          "expectedMessage": "Promotional code YH6-ZGV-321 used: 60% discount!"
+        },
+        {
+          "input": "LV6-SWD-578",
+          "verdict": "applied",
+          "discountPercent": 60,
+          "expectedMessage": "Promotional code LV6-SWD-578 used: 60% discount!"
+        },
+        {
+          "input": "SM6-HEO-893",
+          "verdict": "applied",
+          "discountPercent": 60,
+          "expectedMessage": "Promotional code SM6-HEO-893 used: 60% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 70% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "RZ7-IAN-894",
+          "verdict": "applied",
+          "discountPercent": 70,
+          "expectedMessage": "Promotional code RZ7-IAN-894 used: 70% discount!"
+        },
+        {
+          "input": "HZ7-BUD-074",
+          "verdict": "applied",
+          "discountPercent": 70,
+          "expectedMessage": "Promotional code HZ7-BUD-074 used: 70% discount!"
+        },
+        {
+          "input": "PI7-QUX-816",
+          "verdict": "applied",
+          "discountPercent": 70,
+          "expectedMessage": "Promotional code PI7-QUX-816 used: 70% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 80% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "KX8-BUD-693",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code KX8-BUD-693 used: 80% discount!"
+        },
+        {
+          "input": "XI8-ARA-817",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code XI8-ARA-817 used: 80% discount!"
+        },
+        {
+          "input": "KQ8-PEM-839",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code KQ8-PEM-839 used: 80% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid 90% discount",
+      "caseId": "TC-US2-02",
+      "pick": 1,
+      "tags": [],
+      "codes": [
+        {
+          "input": "HB9-ELX-863",
+          "verdict": "applied",
+          "discountPercent": 90,
+          "expectedMessage": "Promotional code HB9-ELX-863 used: 90% discount!"
+        },
+        {
+          "input": "FC9-WVA-537",
+          "verdict": "applied",
+          "discountPercent": 90,
+          "expectedMessage": "Promotional code FC9-WVA-537 used: 90% discount!"
+        },
+        {
+          "input": "RX9-JYN-740",
+          "verdict": "applied",
+          "discountPercent": 90,
+          "expectedMessage": "Promotional code RX9-JYN-740 used: 90% discount!"
+        }
+      ]
+    },
+    {
+      "name": "valid with check digit wrap",
+      "caseId": "TC-US2-03",
+      "pick": 2,
+      "tags": [],
+      "codes": [
+        {
+          "input": "AK5-BRE-421",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code AK5-BRE-421 used: 50% discount!",
+          "note": "5 + 4 + 2 = 11, check digit 1"
+        },
+        {
+          "input": "IS8-TJJ-839",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code IS8-TJJ-839 used: 80% discount!",
+          "note": "8 + 8 + 3 = 19, check digit 9"
+        },
+        {
+          "input": "NM2-YTO-631",
+          "verdict": "applied",
+          "discountPercent": 20,
+          "expectedMessage": "Promotional code NM2-YTO-631 used: 20% discount!",
+          "note": "2 + 6 + 3 = 11, check digit 1"
+        },
+        {
+          "input": "JD5-HGC-555",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code JD5-HGC-555 used: 50% discount!",
+          "note": "5 + 5 + 5 = 15, check digit 5"
+        },
+        {
+          "input": "IZ6-YKY-567",
+          "verdict": "applied",
+          "discountPercent": 60,
+          "expectedMessage": "Promotional code IZ6-YKY-567 used: 60% discount!",
+          "note": "6 + 5 + 6 = 17, check digit 7"
+        },
+        {
+          "input": "QM2-UAR-282",
+          "verdict": "applied",
+          "discountPercent": 20,
+          "expectedMessage": "Promotional code QM2-UAR-282 used: 20% discount!",
+          "note": "2 + 2 + 8 = 12, check digit 2"
+        },
+        {
+          "input": "RY5-WAT-702",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code RY5-WAT-702 used: 50% discount!",
+          "note": "5 + 7 + 0 = 12, check digit 2"
+        },
+        {
+          "input": "NT7-RKG-883",
+          "verdict": "applied",
+          "discountPercent": 70,
+          "expectedMessage": "Promotional code NT7-RKG-883 used: 70% discount!",
+          "note": "7 + 8 + 8 = 23, check digit 3"
+        }
+      ]
+    },
+    {
+      "name": "valid after digit swap",
+      "caseId": "TC-US2-04",
+      "pick": 2,
+      "tags": [
+        "@business-risk"
+      ],
+      "codes": [
+        {
+          "input": "GT8-KWL-266",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code GT8-KWL-266 used: 80% discount!",
+          "note": "Swap of GT2-KWL-866: 20% becomes 80%, same check digit"
+        },
+        {
+          "input": "WG6-KMG-376",
+          "verdict": "applied",
+          "discountPercent": 60,
+          "expectedMessage": "Promotional code WG6-KMG-376 used: 60% discount!",
+          "note": "Swap of WG3-KMG-676: 30% becomes 60%, same check digit"
+        },
+        {
+          "input": "HE8-ETP-187",
+          "verdict": "applied",
+          "discountPercent": 80,
+          "expectedMessage": "Promotional code HE8-ETP-187 used: 80% discount!",
+          "note": "Swap of HE1-ETP-887: 10% becomes 80%, same check digit"
+        },
+        {
+          "input": "YX9-RTI-289",
+          "verdict": "applied",
+          "discountPercent": 90,
+          "expectedMessage": "Promotional code YX9-RTI-289 used: 90% discount!",
+          "note": "Swap of YX2-RTI-989: 20% becomes 90%, same check digit"
+        },
+        {
+          "input": "TV7-NVB-355",
+          "verdict": "applied",
+          "discountPercent": 70,
+          "expectedMessage": "Promotional code TV7-NVB-355 used: 70% discount!",
+          "note": "Swap of TV3-NVB-755: 30% becomes 70%, same check digit"
+        },
+        {
+          "input": "VD5-KQA-386",
+          "verdict": "applied",
+          "discountPercent": 50,
+          "expectedMessage": "Promotional code VD5-KQA-386 used: 50% discount!",
+          "note": "Swap of VD3-KQA-586: 30% becomes 50%, same check digit"
+        }
+      ]
+    },
+    {
+      "name": "invalid check digit",
+      "caseId": "TC-US2-05",
+      "pick": 2,
+      "tags": [],
+      "codes": [
+        {
+          "input": "ZP1-DAW-235",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code ZP1-DAW-235 is not valid",
+          "note": "Expected check digit 6, given 5"
+        },
+        {
+          "input": "ZQ9-KMK-876",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code ZQ9-KMK-876 is not valid",
+          "note": "Expected check digit 4, given 6"
+        },
+        {
+          "input": "OM2-NOR-511",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code OM2-NOR-511 is not valid",
+          "note": "Expected check digit 8, given 1"
+        },
+        {
+          "input": "ML2-RSQ-401",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code ML2-RSQ-401 is not valid",
+          "note": "Expected check digit 6, given 1"
+        },
+        {
+          "input": "TN2-BZO-339",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code TN2-BZO-339 is not valid",
+          "note": "Expected check digit 8, given 9"
+        },
+        {
+          "input": "DT2-WTY-688",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code DT2-WTY-688 is not valid",
+          "note": "Expected check digit 6, given 8"
+        },
+        {
+          "input": "TS5-OQY-611",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code TS5-OQY-611 is not valid",
+          "note": "Expected check digit 2, given 1"
+        },
+        {
+          "input": "DL8-CHK-379",
+          "verdict": "rejected",
+          "reason": "checksum",
+          "expectedMessage": "Sorry, code DL8-CHK-379 is not valid",
+          "note": "Expected check digit 8, given 9"
+        }
+      ]
+    },
+    {
+      "name": "invalid zero discount",
+      "caseId": "TC-US2-06",
+      "pick": 2,
+      "tags": [
+        "@assumption-A3"
+      ],
+      "codes": [
+        {
+          "input": "GC0-AZY-246",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code GC0-AZY-246 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        },
+        {
+          "input": "CZ0-ZYW-280",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code CZ0-ZYW-280 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        },
+        {
+          "input": "AQ0-EIL-910",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code AQ0-EIL-910 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        },
+        {
+          "input": "NE0-OWI-820",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code NE0-OWI-820 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        },
+        {
+          "input": "UF0-LKR-460",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code UF0-LKR-460 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        },
+        {
+          "input": "QQ0-JZD-000",
+          "verdict": "rejected",
+          "reason": "zero-discount",
+          "expectedMessage": "Sorry, code QQ0-JZD-000 is not valid",
+          "note": "Check digit correct; only the 0% discount is wrong"
+        }
+      ]
+    },
+    {
+      "name": "invalid lowercase letters",
+      "caseId": "TC-US2-07",
+      "pick": 2,
+      "tags": [
+        "@assumption-A1"
+      ],
+      "codes": [
+        {
+          "input": "ol4-rbz-284",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code ol4-rbz-284 is not valid",
+          "note": "All letters lowercase"
+        },
+        {
+          "input": "xg8-fvt-097",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code xg8-fvt-097 is not valid",
+          "note": "All letters lowercase"
+        },
+        {
+          "input": "uZ7-UUX-984",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code uZ7-UUX-984 is not valid",
+          "note": "First letter lowercase"
+        },
+        {
+          "input": "rN4-PRF-273",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code rN4-PRF-273 is not valid",
+          "note": "First letter lowercase"
+        },
+        {
+          "input": "JM3-sqk-957",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code JM3-sqk-957 is not valid",
+          "note": "Middle segment lowercase"
+        },
+        {
+          "input": "DH5-fnq-869",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code DH5-fnq-869 is not valid",
+          "note": "Middle segment lowercase"
+        }
+      ]
+    },
+    {
+      "name": "invalid surrounding whitespace",
+      "caseId": "TC-US2-08",
+      "pick": 2,
+      "tags": [
+        "@assumption-A2"
+      ],
+      "codes": [
+        {
+          "input": " YV5-JHJ-892",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code YV5-JHJ-892 is not valid",
+          "note": "Leading space"
+        },
+        {
+          "input": " KS3-OWF-025",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code KS3-OWF-025 is not valid",
+          "note": "Leading space"
+        },
+        {
+          "input": "JR9-ZPH-975 ",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code JR9-ZPH-975 is not valid",
+          "note": "Trailing space"
+        },
+        {
+          "input": "OD9-ZDN-751 ",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code OD9-ZDN-751 is not valid",
+          "note": "Trailing space"
+        },
+        {
+          "input": "  PI2-HAO-776  ",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code PI2-HAO-776 is not valid",
+          "note": "Spaces on both sides"
+        },
+        {
+          "input": "  WB1-LYR-450  ",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code WB1-LYR-450 is not valid",
+          "note": "Spaces on both sides"
+        },
+        {
+          "input": "   ",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code is not valid",
+          "note": "Whitespace only: not empty, so judged and rejected"
+        }
+      ]
+    },
+    {
+      "name": "invalid separators",
+      "caseId": "TC-US2-09",
+      "pick": 2,
+      "tags": [],
+      "codes": [
+        {
+          "input": "WS8KCN558",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code WS8KCN558 is not valid",
+          "note": "No hyphens"
+        },
+        {
+          "input": "UK5WCV-308",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code UK5WCV-308 is not valid",
+          "note": "First hyphen missing"
+        },
+        {
+          "input": "CD8-FEM783",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code CD8-FEM783 is not valid",
+          "note": "Second hyphen missing"
+        },
+        {
+          "input": "WP5 HPZ 511",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code WP5 HPZ 511 is not valid",
+          "note": "Spaces instead of hyphens"
+        },
+        {
+          "input": "UH2_HOM_282",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code UH2_HOM_282 is not valid",
+          "note": "Underscores instead of hyphens"
+        },
+        {
+          "input": "GX6.MZH.107",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code GX6.MZH.107 is not valid",
+          "note": "Dots instead of hyphens"
+        },
+        {
+          "input": "FD8–ABV–097",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code FD8–ABV–097 is not valid",
+          "note": "En dashes instead of hyphens"
+        },
+        {
+          "input": "UY4/HDV/059",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code UY4/HDV/059 is not valid",
+          "note": "Slashes instead of hyphens"
+        }
+      ]
+    },
+    {
+      "name": "invalid length",
+      "caseId": "TC-US2-10",
+      "pick": 2,
+      "tags": [],
+      "codes": [
+        {
+          "input": "Z3-NOI-991",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code Z3-NOI-991 is not valid",
+          "note": "First segment one letter short"
+        },
+        {
+          "input": "USX4-NPN-914",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code USX4-NPN-914 is not valid",
+          "note": "First segment one letter long"
+        },
+        {
+          "input": "BU7-NX-984",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code BU7-NX-984 is not valid",
+          "note": "Middle segment one letter short"
+        },
+        {
+          "input": "VP7-JAGF-557",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code VP7-JAGF-557 is not valid",
+          "note": "Middle segment one letter long"
+        },
+        {
+          "input": "YF2-MXF-59",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code YF2-MXF-59 is not valid",
+          "note": "Last segment one digit short"
+        },
+        {
+          "input": "UR7-SCW-1642",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code UR7-SCW-1642 is not valid",
+          "note": "Last segment one digit long"
+        },
+        {
+          "input": "SM1-LLN",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code SM1-LLN is not valid",
+          "note": "Truncated after the middle segment"
+        },
+        {
+          "input": "RA8-OKF-581-GD4-SXL-510",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code RA8-OKF-581-GD4-SXL-510 is not valid",
+          "note": "Two codes joined"
+        }
+      ]
+    },
+    {
+      "name": "invalid character class",
+      "caseId": "TC-US2-11",
+      "pick": 2,
+      "tags": [],
+      "codes": [
+        {
+          "input": "7B2-XDI-147",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code 7B2-XDI-147 is not valid",
+          "note": "Digit in letter position 1"
+        },
+        {
+          "input": "KJ8-T9E-851",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code KJ8-T9E-851 is not valid",
+          "note": "Digit in middle segment"
+        },
+        {
+          "input": "KKE-GCP-295",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code KKE-GCP-295 is not valid",
+          "note": "Letter in the discount position"
+        },
+        {
+          "input": "NL6-ZIS-V94",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code NL6-ZIS-V94 is not valid",
+          "note": "Letter in the first random digit"
+        },
+        {
+          "input": "JQ2-KRC-57W",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code JQ2-KRC-57W is not valid",
+          "note": "Letter in the check digit position"
+        },
+        {
+          "input": "N#2-JQO-721",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code N#2-JQO-721 is not valid",
+          "note": "Symbol in letter position 2"
+        },
+        {
+          "input": "PR9-DKL-9+8",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code PR9-DKL-9+8 is not valid",
+          "note": "Symbol in the second random digit"
+        },
+        {
+          "input": "000-000-000",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code 000-000-000 is not valid",
+          "note": "Digits only"
+        }
+      ]
+    },
+    {
+      "name": "invalid non-ASCII letters",
+      "caseId": "TC-US2-12",
+      "pick": 2,
+      "tags": [
+        "@assumption-A1"
+      ],
+      "codes": [
+        {
+          "input": "ÁI7-HUA-052",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code ÁI7-HUA-052 is not valid",
+          "note": "Accented A"
+        },
+        {
+          "input": "KF2-ÑVP-608",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code KF2-ÑVP-608 is not valid",
+          "note": "N with tilde"
+        },
+        {
+          "input": "RR9-EÜD-267",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code RR9-EÜD-267 is not valid",
+          "note": "U with diaeresis"
+        },
+        {
+          "input": "RZ8-ZXÇ-895",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code RZ8-ZXÇ-895 is not valid",
+          "note": "C with cedilla"
+        },
+        {
+          "input": "АG8-BCW-367",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code АG8-BCW-367 is not valid",
+          "note": "Cyrillic letter that looks like A"
+        },
+        {
+          "input": "VΑ4-FXE-587",
+          "verdict": "rejected",
+          "reason": "format",
+          "expectedMessage": "Sorry, code VΑ4-FXE-587 is not valid",
+          "note": "Greek letter that looks like A"
+        }
+      ]
+    },
+    {
+      "name": "no code entered",
+      "caseId": "TC-US2-13",
+      "pick": "all",
+      "tags": [
+        "@assumption-A5"
+      ],
+      "codes": [
+        {
+          "input": "",
+          "verdict": "absent",
+          "expectedMessage": null,
+          "note": "Empty field: no promotional message expected"
+        }
+      ]
+    }
+  ]
+}

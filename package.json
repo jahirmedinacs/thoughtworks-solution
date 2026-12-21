@@ -1,0 +1,17 @@
+{
+  "name": "marsair-suite",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "dependency-cruiser": "18.9.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-playwright": "2.12.3",
+    "knip": "6.57.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "zod": "4.6.7"
+  }
+}

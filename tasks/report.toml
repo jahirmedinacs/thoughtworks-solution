@@ -1,0 +1,7 @@
+["report:merge"]
+description = "Merge shard results, traceability gate, overview, Allure 3 report, evidence linkage check"
+run = "echo 'report:merge is planned: specs/101-toolchain/tasks.md T119' >&2; exit 1"
+
+["report:publish"]
+description = "Publish reports and history.jsonl to the gh-pages branch (latest evidence only)"
+run = "echo 'report:publish is planned: specs/101-toolchain/tasks.md T126' >&2; exit 1"

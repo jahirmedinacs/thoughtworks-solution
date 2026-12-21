@@ -1,0 +1,5 @@
+node_modules/
+reports/
+mise.local.toml
+.env
+MasterDocs/

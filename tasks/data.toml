@@ -1,0 +1,5 @@
+["data:promo"]
+description = "Regenerate the promotional-code dataset from the interpretation (deterministic, self-checked)"
+run = "node tools/generate-promo-codes.ts"
+sources = ["tools/generate-promo-codes.ts", "src/domain/promo-code.ts", "src/data/random.ts"]
+outputs = ["src/data/promo-codes.dataset.json"]

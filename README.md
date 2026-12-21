@@ -1,2 +1,170 @@
-# thoughtworks-solution
-thoughtworks-solution
+# MarsAir test automation suite
+
+Automated tests for MarsAir, the Thoughtworks QA exercise application, written in TypeScript with Playwright and run through mise and containers. Every expected result comes from a written baseline case or a domain oracle, and every test traces back to a user story.
+
+**Status:** the design is complete. Built so far: the toolchain foundation, the test definitions (34 baseline cases, four specs, oracles and datasets) and the traceability gate. Not built yet: the page layer, so running the tests stops each one with a "not wired yet" message by design (see `specs/102-e2e-wiring/tasks.md`).
+
+## Quick start
+
+You need mise and Git; containers (Docker or Podman) come in later with the images.
+
+```sh
+mise trust && mise install   # pinned tools; the first install writes mise.lock and .mise/locks/, commit both
+mise run deps                # libraries exactly as package-lock.json pins them
+mise run doctor              # checks Node and Playwright versions are in step
+mise run test:list           # lists the tests a run would collect, no browsers needed
+mise run check:types         # strict type check of src, tools and tests
+mise run check:trace         # every case has tests, every test names a real case
+mise tasks ls                # all 33 visible tasks, each with a one-line description
+```
+
+Replay any run exactly: `TEST_SEED=<seed> TEST_TODAY=<yyyy-mm-dd> mise run test:list`. Run every dataset row instead of a sample: `PICK_ALL=1`.
+
+## What to read first
+
+- **People new to the repository:** this file, then `docs/architecture.md` (the design), then `docs/decisions.md` (why it is this way).
+- **Coding agents:** `AGENTS.md`, then `.specify/memory/constitution.md`, then the feature's `spec.md`, `plan.md` and `tasks.md`.
+- **Anyone reviewing test scope:** a feature's `spec.md` (the story as written), then its `interpretation.md` (how ambiguities are read), then its `cases/`.
+
+## Directory tree
+
+Every path below exists unless it says "planned", in which case it names the task that creates it.
+
+- `README.md`: this file.
+- `AGENTS.md`: routing table for coding agents: reading order, commands, layer map, rules that fail the build.
+- `.specify/memory/constitution.md`: the ten principles every change must follow; outranks every other document.
+- `docs/`
+    - `architecture.md`: the target design. A Claude Doc mirrors it; this copy is canonical.
+    - `decisions.md`: decisions D1 to D24 with dates and rationale; the only decision record.
+- `specs/`: Spec Kit features. 001 to 005 describe MarsAir; 101 and up describe the suite itself.
+    - `001-search-flow/`: Story 1, basic search.
+        - `spec.md`: the story and its criteria S1 to S5, as written.
+        - `interpretation.md`: the schedule model, assumptions B1 to B7 (shared with Story 4), questions for the stakeholder.
+        - `cases/`: TC-US1-01 to TC-US1-07, one file each.
+    - `002-promo-codes/`: Story 2, promotional codes.
+        - `spec.md`: criteria R1 to R6.
+        - `interpretation.md`: assumptions A1 to A7, the business risk in the rule, the dataset and how it is sampled.
+        - `cases/`: TC-US2-01 to TC-US2-13.
+    - `003-home-navigation/`: Story 3, link to the home page.
+        - `spec.md`: criteria N1 to N3.
+        - `interpretation.md`: assumptions C1 to C4 (what "prominent", "the site" and "top left" mean).
+        - `cases/`: TC-US3-01 to TC-US3-04.
+    - `004-return-dates/`: Story 4, invalid return dates.
+        - `spec.md`: criterion RD1.
+        - `interpretation.md`: the 36 departure and return pairs and how they are grouped.
+        - `cases/`: TC-US4-01 to TC-US4-06.
+    - `005-non-functional/`: requirements Q1 and Q2 from the backstory.
+        - `spec.md`: how cross-browser similarity is covered and why the rest is deferred.
+        - `cases/`: TC-NF-01 to TC-NF-04, all pending, each with its reason.
+    - `101-toolchain/`: mise, profiles, the task catalogue, containers, CI and the agent harness. `spec.md`, `plan.md`, `tasks.md` (T101 to T131).
+    - `102-e2e-wiring/`: exploring the live app and building the page layer, evidence, reporters and known defects. `spec.md`, `plan.md`, `tasks.md` (T201 to T214).
+- `src/`: the suite's code, one folder per layer, each reachable through a path alias (`@domain/*`, `@data/*` and so on).
+    - `domain/`: pure TypeScript, no Playwright. The oracles that decide what is expected.
+        - `promo-code.ts`: the promotional-code oracle (`evaluatePromo`, `expectedPromoMessage`, `checkDigit`).
+        - `schedule.ts`: the schedule oracle (labels to months, `classifyTrip`, `expectSearch`, `expectedOptions`).
+        - `search-outcome.ts`: acceptance-criteria wording, `seatVerdictOf`, `promoMessageIn`.
+        - `geometry.ts`: element boxes and the "visible", "top left" and "overlap" checks.
+        - `trip.ts`: `TripSelection`, a search as the user makes it.
+        - `text.ts`: `normalizeText`, whitespace collapsed the way browsers render it.
+    - `data/`: what tests run with.
+        - `promo-codes.dataset.json`: 101 generated codes. Generated, never edited by hand.
+        - `promo-codes.ts`: loads and validates that dataset with Zod; `pickCodes` samples it.
+        - `trips.ts`: the dropdown labels, all 36 pairs and their groups, `PROMO_TRIP`.
+        - `site-pages.ts`: the pages that count as "the site" and the two viewports.
+        - `random.ts`: seeded randomness (`mulberry32`, `seededStream`, `sample`, `pickFrom`).
+        - `known-defects.ts`: planned (102 T212), the registry of failing tests and their bug IDs.
+    - `core/`: planned (102 T203, T204), the `@step` decorator and the evidence port.
+    - `capabilities/`: planned, page and component objects (`ui/`, 102 T206) and the HTTP layer (`api/`, 102 T214).
+    - `flows/`: planned (102 T207), business actions that never assert.
+    - `queries/`: planned (102 T208), read-only views that return domain values.
+    - `fixtures/`
+        - `contracts.ts`: the only shapes a spec may use; the boundary between tests and the page layer.
+        - `base.ts`: the engine's composition root: the run context now; the evidence fixture and the known-defects applier with their tasks (102 T209, T212). Imports nothing from MarsAir.
+        - `e2e.ts`: MarsAir's composition root. Extends `base.ts`, adds the month model to `runContext`, and exports `test`, `expect` and `runContext` to the specs; until 102 T209 every fixture stops with "not wired yet".
+    - `platform/`
+        - `config.ts`: the only reader of environment variables in `src/` (`BASE_URL`, `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`, `CI`).
+        - `reporters.ts`, `projects.ts`: planned (102 T210, T211), the reporter and lane composers.
+- `tests/e2e/`: the four specs. They hold intent and data only, no locators.
+    - `search-flow.spec.ts`: Story 1.
+    - `promo-codes.spec.ts`: Story 2.
+    - `home-navigation.spec.ts`: Story 3.
+    - `return-dates.spec.ts`: Story 4.
+- `tools/`: scripts that tasks run.
+    - `generate-promo-codes.ts`: builds the promo dataset from the oracle and aborts if the two disagree.
+    - `check-traceability.py`: the traceability gate.
+    - `doctor.ts`: the version parity check.
+    - `container.ts`: creates and checks `<CONTAINER_PREFIX>-net` and removes `<CONTAINER_PREFIX>-*` Docker resources.
+    - `check-assertions.ts`: assertion-integrity gate (Constitution Principle I / D7).
+- `tasks/`: mise task files, one per concern: `test.toml`, `check.toml`, `ci.toml`, `report.toml`, `container.toml`, `agent.toml`, `data.toml`. A task not built yet stops with its plan ID.
+- `mise.toml`: pinned tools, environment, settings, task includes, and the `deps` and `doctor` tasks.
+- `mise.ci.toml`, `mise.container.toml`: profiles chosen with `MISE_ENV`.
+- `mise.lock` and `.mise/locks/`: written by the first `mise install`. `mise.lock` pins every tool and points by digest to the npm-backed tools' own lockfiles under `.mise/locks/`. Commit both.
+- `playwright.config.ts`: one project for now; retries, base URL, Playwright's own capture switched off.
+- `tsconfig.json`: strict mode and the path aliases.
+- `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`: static validation gates (`check:lint`, `check:arch`, `check:unused`).
+- `.agents/repo-map.md`: Tree-sitter signature map generated by `mise run agent:map`.
+- `package.json`, `package-lock.json`: libraries pinned exactly. The lockfile is the source of the Playwright version.
+- `.gitignore`: keeps `node_modules/`, `reports/`, `mise.local.toml`, `.env` and the local `MasterDocs/` folder out of Git.
+- `Containerfile`, `.dockerignore`, `compose.yaml`: multi-stage Playwright images (`<CONTAINER_PREFIX>-runner`, `<CONTAINER_PREFIX>-farm`) and `quick`/`real` Compose profiles on `<CONTAINER_PREFIX>-net` with zero published ports.
+- Planned at the root: `tools` stage in `Containerfile` (101 T127), `allurerc.mjs` (102 T210), `.github/workflows/` (101 T125), `.agents/` sources and rendered agent configs (101 T121).
+- `reports/`: created by runs, never committed: evidence screenshots, Allure results, HTML, JSON and blob reports.
+
+## How the moving parts connect
+
+Parts are joined through a small number of seams. Each seam has one owner, so a change on one side reaches the other side only through that seam.
+
+| Seam | Joins | How | If one side changes |
+| --- | --- | --- | --- |
+| Fixture contract | Specs and the page layer | `src/fixtures/contracts.ts`; only the composition roots in `src/fixtures/` create page objects, flows and queries | Locators, page objects and flows can change freely; a new contract shape is the only thing that edits a spec |
+| Oracles | Specs and expected results | Pure functions in `src/domain`, imported by specs, data and tools | A rule change moves every expectation at once; UI and API tests share the same oracle |
+| Generated dataset | The promo oracle and the promo spec | `tools/generate-promo-codes.ts` imports the oracle and writes the JSON; `src/data/promo-codes.ts` validates it with Zod | After an oracle change, run `mise run data:promo`; if the generator's intent and the oracle disagree, nothing is written |
+| Case IDs | Baseline cases and tests | `TC-` and `@assumption-` tags, checked by `mise run check:trace` | Renaming or retiring a case fails the gate until tests and cases agree |
+| Assumption IDs | Interpretation docs, oracles, tags | The same ID (A3, B2, C1) in the doc, the oracle comment and the test tag | Changing an assumption touches all three in one change set (constitution, principle I) |
+| Run context | The main process and every worker | `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`, fixed once by `src/platform/config.ts` | Workers always draw the same sample and judge dates against the same month; never set these in mise config |
+| Base URL | mise and Playwright | `BASE_URL` in `mise.toml`, validated by `src/platform/config.ts`, used as Playwright's `baseURL` | Must end with `/` so relative paths stay under `/JahirMedina/`; a run outside mise stops with a clear error |
+| Task catalogue | People, agents, git hooks, CI and the tools | `mise run <task>`; workflows and hooks call tasks only | Renaming a task touches every caller; what a task does can change without touching any caller |
+| Playwright version | Lockfile, images, laptops | `package-lock.json`, read into `PW_VERSION` for the image tag (planned 101 T114) and compared by `mise run doctor` | Bumping Playwright means rebuilding images; `doctor` reports any drift |
+| Profiles | Laptops and images | `mise.toml` shared; `MISE_ENV=container` turns off mise's Node | Laptops and images keep one configuration; the image's Node is checked against `EXPECTED_NODE_MAJOR` |
+| Runner and farm (planned) | Tests and real browsers | `connectOptions` to `ws://farm:3000` on the internal network; same base image on both sides | Playwright requires the same major and minor version on both sides, which the shared base guarantees |
+| Evidence (planned) | Flow steps and reports | `@step` calls an injected `EvidenceRecorder`; it registers each screenshot with Playwright and Allure | The API suite gets a recorder that does nothing; the report job fails if Allure is missing a screenshot |
+| Known defects (planned) | Failing tests and logged bugs | `src/data/known-defects.ts`, applied by an automatic fixture in `src/fixtures/base.ts` through its `knownDefects` option | Specs never change to mark a bug; fixing the bug turns the test red so the entry gets removed |
+| Engine and target app | The reusable engine and MarsAir | `e2e.ts` extends the `test` from `base.ts`; the `knownDefects` option is the only MarsAir data the engine receives | MarsAir files change without touching the engine; an engine file importing a MarsAir file fails `check:arch` (planned 101 T110) |
+| Agent harness | Coding agents and the repository | `AGENTS.md`, the constitution, mise tasks; hooks will call tasks (planned 101 T122 to T124) | Any agent gets the same rules and gates; switching agents changes no project file except rendered configs |
+| Plan IDs | Specs, planned tasks, documents | Task IDs such as T114 in `specs/1xx/tasks.md`, printed by planned mise tasks | A planned task always names where its work is described |
+
+Layers depend one way, enforced by dependency-cruiser once 101 T110 is built: tests depend on fixtures, data and domain; fixtures on everything below them; flows and queries on capability interfaces, domain and core; capabilities on domain and core; data on domain; platform on core; domain and core on nothing. Scripts in `tools/` import only `src/domain/*` and `src/data/random.ts`, because plain Node does not resolve the path aliases. `docs/architecture.md` draws the layers.
+
+## Engine and target app
+
+Besides its layer, every file belongs to one side. D21 in `docs/decisions.md` lists both sides file by file; this is the outline.
+
+- **Engine**, reusable for any web application: the mise files, the task files except `tasks/data.toml`, `tools/doctor.ts`, `tools/container.ts`, `tools/check-traceability.py`, `playwright.config.ts`, `tsconfig.json`, `src/platform/`, `src/core/`, `src/fixtures/base.ts`, `src/domain/geometry.ts`, `src/domain/text.ts`, `src/data/random.ts`, the planned screenshot recorder, and `specs/101-toolchain/`.
+- **Target app**, MarsAir: `BASE_URL`, `CONTAINER_PREFIX`, `specs/001-*` to `specs/005-*`, the promo generator and `tasks/data.toml`, the other domain and data files, page objects, flows, queries, `contracts.ts`, `e2e.ts` and `tests/`.
+
+Engine files never import target-app files. The known-defects registry is the one piece of MarsAir data the engine uses, and it arrives as the `knownDefects` option that `e2e.ts` sets. Nothing is extracted into a separate boilerplate until a second application needs it.
+
+## Where to change what
+
+| I want to | Change | Then run |
+| --- | --- | --- |
+| Change how promo codes are judged | `src/domain/promo-code.ts` and `specs/002-promo-codes/interpretation.md`; case files if an assumption tag changes | `mise run data:promo`, `mise run check:trace` |
+| Add promo codes for a new sub-scenario | `tools/generate-promo-codes.ts` and a case file in `specs/002-promo-codes/cases/` | `mise run data:promo`, `mise run check:trace` |
+| Change how dates and labels are read | `src/domain/schedule.ts` and `specs/001-search-flow/interpretation.md` | `mise run test:list`, `mise run check:trace` |
+| Change which pages count as "the site" | `src/data/site-pages.ts` and assumption C2 in `specs/003-home-navigation/interpretation.md` | `mise run test:list` |
+| Add a test case | A case file in `specs/<feature>/cases/` and a test carrying its `TC-` tag | `mise run check:trace` |
+| Mark a failing test as a known defect | Log the bug in the app's tracker, then add it to `src/data/known-defects.ts` (planned 102 T212) | The suite |
+| Change a locator | `src/capabilities/ui/` (planned 102 T206); specs stay untouched | The suite |
+| Run more or fewer samples | `pick` in the generator or the sample size in a spec; `PICK_ALL=1` runs everything | `mise run test:list` |
+| Pin a tool or a library | Tools: `mise.toml`. Libraries: `npm install --save-exact` | `mise install` or `mise run deps`, then `mise run doctor` |
+| Add a mise task | A top-level table in the right `tasks/*.toml`; if not built yet, make it stop with its plan ID | `mise tasks ls` |
+| Reuse the suite for another application | Replace the target-app files listed in D21 and set `BASE_URL` and `CONTAINER_PREFIX`; the engine files stay as they are | `mise run check:types`, `mise run check:trace` |
+| Record a decision | A row in `docs/decisions.md` | Nothing |
+| Build the next piece | Start at `specs/102-e2e-wiring/tasks.md`, task T201 | The task's own check |
+
+## Rules worth knowing before the first change
+
+The constitution holds the full set; these are the ones people trip over:
+
+- Changing what a test expects needs a change to its baseline case in the same change set.
+- Generated files (`src/data/promo-codes.dataset.json`, `mise.lock`, `.mise/locks/`, `.agents/repo-map.md`, `reports/`) are rebuilt by their task, never edited by hand.
+- The application's "Report an issue" form is never submitted by automation; logging bugs stays with a person.

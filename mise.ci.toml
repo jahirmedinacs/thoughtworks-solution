@@ -1,0 +1,3 @@
+# MISE_ENV=ci: layered over mise.toml in CI runners.
+[env]
+CI = "true" # Playwright retries once in CI and never locally (D16)

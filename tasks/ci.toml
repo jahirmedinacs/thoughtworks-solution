@@ -1,0 +1,20 @@
+# Entry points for CI workflows. Workflows call these and nothing else.
+
+["ci:static"]
+description = "Static gate: every check:* task"
+depends = ["check:*"]
+run = "echo 'static gate passed'"
+
+["pre-commit"]
+description = "Git pre-commit gate (installed by T128): fast agent checks, traceability, assertion integrity"
+depends = ["agent:check", "check:trace", "check:assertions"]
+run = "echo 'pre-commit gate passed'"
+
+["ci:merge"]
+description = "Merge to main: static gate, images, quick lane, report"
+run = [
+  { task = "ci:static" },
+  { task = "image:build" },
+  { task = "test:quick" },
+  { task = "report:merge" },
+]

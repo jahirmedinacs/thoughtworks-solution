@@ -1,0 +1,18 @@
+---
+id: TC-US1-07
+story: US1
+rules: S1
+assumptions: [B6]
+priority: medium
+status: active
+traced_by: "tests/e2e/search-flow.spec.ts"
+tags: ["@US1", "@TC-US1-07", "@assumption-B6"]
+---
+
+# An incomplete search never reports seats
+
+- **Given** a search with a dropdown left on Select...,
+- **When** the search is submitted,
+- **Then** the result never says seats are available.
+
+Interpretation: `specs/001-search-flow/interpretation.md`.

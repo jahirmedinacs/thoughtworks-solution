@@ -1,0 +1,30 @@
+# Images, virtual network and the browser farm. Built from one Containerfile; PW_VERSION comes from package-lock.json.
+# Every Docker resource uses CONTAINER_PREFIX from mise.toml [env] (D22).
+
+["net:up"]
+description = "Create the isolated Docker bridge network (<CONTAINER_PREFIX>-net) and verify its health"
+run = "node tools/container.ts net:up"
+
+["net:check"]
+description = "Sanity and health check: <CONTAINER_PREFIX>-net bridge, outbound access, prefix rule, zero published ports"
+run = "node tools/container.ts net:check"
+
+["container:nuke"]
+description = "Remove all <CONTAINER_PREFIX>-* containers, volumes, local images and <CONTAINER_PREFIX>-net for a fresh start"
+run = "node tools/container.ts nuke"
+
+["image:build"]
+description = "Build the runner and farm images from the Containerfile (pass e.g. -- runner to build one)"
+run = "node tools/container.ts build"
+
+["farm:up"]
+description = "Start the browser farm on <CONTAINER_PREFIX>-net (Compose profile real)"
+run = "node tools/container.ts farm:up"
+
+["farm:down"]
+description = "Stop the browser farm"
+run = "node tools/container.ts farm:down"
+
+["farm:versions"]
+description = "Print the farm's browser versions for the report"
+run = "node tools/container.ts farm:versions"

@@ -1,0 +1,38 @@
+# Static checks. ci:static runs all of them; agent:check runs the fast subset.
+
+["check:types"]
+description = "Type-check src, tools and tests in strict mode"
+depends = ["deps"]
+run = "npx tsc -p tsconfig.json"
+
+["check:trace"]
+description = "Traceability gate: every case has tests, every test tag names a case, assumption tags match"
+depends = ["deps"]
+run = [
+  "mkdir -p reports",
+  "npx playwright test --list --reporter=json > reports/test-list.json",
+  "uv run --with pyyaml python tools/check-traceability.py reports/test-list.json",
+]
+
+["check:lint"]
+description = "ESLint with typescript-eslint and eslint-plugin-playwright"
+depends = ["deps"]
+run = "npx eslint ."
+
+["check:arch"]
+description = "Layer rules with dependency-cruiser"
+depends = ["deps"]
+run = "npx depcruise --config .dependency-cruiser.mjs src tests tools"
+
+["check:unused"]
+description = "Unused files and exports with knip"
+depends = ["deps"]
+run = "npx knip"
+
+["check:harness"]
+description = "Repo map and rendered agent files match their sources"
+run = "echo 'check:harness is planned: specs/101-toolchain/tasks.md T112' >&2; exit 1"
+
+["check:assertions"]
+description = "Assertion integrity: a changed expect needs a changed baseline case"
+run = "node tools/check-assertions.ts"

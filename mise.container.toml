@@ -1,0 +1,6 @@
+# MISE_ENV=container: layered over mise.toml inside the runner and farm images.
+[settings]
+disable_tools = ["node"] # the official Playwright image owns Node (D12); doctor checks its major
+
+[env]
+PLAYWRIGHT_BROWSERS_PATH = "/ms-playwright" # where the official image keeps its browsers

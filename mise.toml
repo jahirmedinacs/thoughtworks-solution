@@ -1,0 +1,33 @@
+# Toolchain and task orchestration.
+# Spec: specs/101-toolchain/spec.md   Plan: specs/101-toolchain/plan.md   Tasks: specs/101-toolchain/tasks.md
+min_version = "2026.12.0"
+
+[settings]
+lockfile = true # exact resolved versions are written to mise.lock, which is committed
+
+[tools]
+node = "26"           # laptops only; MISE_ENV=container turns it off because the Playwright image owns Node
+python = "3.13"       # Spec Kit CLI, traceability gate
+uv = "latest"         # frozen by mise.lock
+"npm:allure" = "3"    # Allure 3 report CLI (report:merge)
+"npm:repomix" = "1"   # Tree-sitter signature map (agent:map)
+
+[env]
+BASE_URL = "https://marsair.recruiting.thoughtworks.net/JahirMedina/" # trailing slash: relative paths stay under /JahirMedina/
+CONTAINER_PREFIX = "thoughtworks" # prefix for images, containers and the virtual network (<prefix>-net)
+EXPECTED_NODE_MAJOR = "26" # keep equal to [tools].node; doctor compares it with the Node that actually runs
+SPEC_KIT_REF = "v1.0.6"
+# Never set TEST_SEED, TEST_TODAY or PICK_ALL here: src/platform/config.ts fixes the first two once per run.
+
+[task_config]
+includes = ["tasks/*.toml"]
+
+[tasks.deps]
+description = "Install project libraries exactly as package-lock.json pins them"
+run = "npm ci"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.doctor]
+description = "Check toolchain parity: Node major, installed Playwright vs lockfile, image Playwright vs lockfile"
+run = "node tools/doctor.ts"

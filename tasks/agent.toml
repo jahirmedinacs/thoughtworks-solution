@@ -1,0 +1,35 @@
+# The agent harness. Hooks of every coding agent call these tasks (see AGENTS.md).
+
+["agent:specify"]
+description = "Spec Kit CLI, pinned by SPEC_KIT_REF; extra arguments go to specify"
+run = "uvx --from \"git+https://github.com/github/spec-kit.git@${SPEC_KIT_REF}\" specify"
+
+["agent:check"]
+description = "Fast checks after an edit: types, lint, layer rules"
+depends = ["check:types", "check:lint", "check:arch"]
+run = "echo 'agent checks passed'"
+
+["agent:map"]
+description = "Regenerate the Tree-sitter signature map in .agents/repo-map.md"
+sources = ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "playwright.config.ts"]
+outputs = [".agents/repo-map.md"]
+run = [
+  "mkdir -p .agents",
+  "repomix --compress --style markdown --no-file-summary --quiet --include \"src/**/*.ts,tests/**/*.ts,tools/**/*.ts,playwright.config.ts\" --output .agents/repo-map.md",
+]
+
+["agent:sync"]
+description = "Render each agent's native config files from .agents/"
+run = "echo 'agent:sync is planned: specs/101-toolchain/tasks.md T121' >&2; exit 1"
+
+["agent:context"]
+description = "Print session-start context for the agent"
+run = "echo 'agent:context is planned: specs/101-toolchain/tasks.md T122' >&2; exit 1"
+
+["agent:guard"]
+description = "Block protected paths and destructive commands before a tool call"
+run = "echo 'agent:guard is planned: specs/101-toolchain/tasks.md T123' >&2; exit 1"
+
+["agent:verify"]
+description = "Full checks plus affected tests before the agent may finish"
+run = "echo 'agent:verify is planned: specs/101-toolchain/tasks.md T124' >&2; exit 1"

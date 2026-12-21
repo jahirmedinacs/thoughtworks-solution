@@ -1,0 +1,65 @@
+# Suite container topology (specs/101-toolchain T115, D4, D22).
+# Zero published host ports; every service joins external <CONTAINER_PREFIX>-net (created by `mise run net:up`).
+name: ${CONTAINER_PREFIX:-thoughtworks}
+
+networks:
+  suite:
+    name: ${CONTAINER_PREFIX:-thoughtworks}-net
+    external: true
+
+services:
+  runner:
+    profiles: ["quick", "real"]
+    container_name: ${CONTAINER_PREFIX:-thoughtworks}-runner
+    image: ${CONTAINER_PREFIX:-thoughtworks}-runner:${PW_VERSION}
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: runner
+      args:
+        PW_VERSION: ${PW_VERSION}
+        CONTAINER_PREFIX: ${CONTAINER_PREFIX:-thoughtworks}
+    labels:
+      com.suite.prefix: ${CONTAINER_PREFIX:-thoughtworks}
+    init: true
+    ipc: host
+    user: pwuser
+    networks:
+      - suite
+    environment:
+      - BASE_URL
+      - TEST_SEED
+      - TEST_TODAY
+      - PICK_ALL
+      - CI
+    volumes:
+      - ./reports:/app/reports
+    depends_on:
+      farm:
+        condition: service_healthy
+        required: false
+
+  farm:
+    profiles: ["real"]
+    container_name: ${CONTAINER_PREFIX:-thoughtworks}-farm
+    image: ${CONTAINER_PREFIX:-thoughtworks}-farm:${PW_VERSION}
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: farm
+      args:
+        PW_VERSION: ${PW_VERSION}
+        CONTAINER_PREFIX: ${CONTAINER_PREFIX:-thoughtworks}
+    labels:
+      com.suite.prefix: ${CONTAINER_PREFIX:-thoughtworks}
+    init: true
+    ipc: host
+    user: pwuser
+    networks:
+      - suite
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 3s

@@ -1,0 +1,24 @@
+# Running tests. Host tasks start containers; pw:* tasks run inside the runner container.
+
+["test:list"]
+description = "List the tests a run would collect, without browsers (honours TEST_SEED, TEST_TODAY, PICK_ALL)"
+depends = ["deps"]
+run = "npx playwright test --list"
+
+["pw:test"]
+description = "Run Playwright inside the runner container; extra arguments go to playwright test"
+hide = true
+run = "npx playwright test"
+
+["test:quick"]
+description = "Quick lane: API plus bundled Chromium and Firefox in the runner container"
+run = "node tools/container.ts test:quick"
+
+["test:real"]
+description = "Real-browser lane: real Chrome, real Edge and Playwright Firefox through the farm"
+run = "echo 'test:real is planned: specs/101-toolchain/tasks.md T118' >&2; exit 1"
+
+["test:nightly"]
+description = "Nightly: every dataset row (PICK_ALL=1) on the real-browser lane"
+env = { PICK_ALL = "1" }
+run = "mise run test:real" # a nested mise run inherits this task's env; depends would not
