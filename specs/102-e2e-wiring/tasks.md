@@ -29,7 +29,7 @@
 
 - [x] T212 `src/data/known-defects.ts` (MarsAir registry); in `src/fixtures/base.ts`, the `knownDefects` option and the automatic fixture calling `testInfo.fail(true, bugId)`; `e2e.ts` sets the option
 - [ ] T213 First full local run; triage each failure into a known defect (the human logs the bug, then a registry entry) or a regression
-  - Triaged 2026-12-21: no regressions; 11 bug candidates and their registry keys in `exploration.md` §9–§10. Waiting for the human to log the bugs and supply tracker IDs.
+  - Triaged 2026-12-21: no regressions; 10 bug candidates and their registry keys in `exploration.md` §9–§10. Waiting for the human to log the bugs and supply tracker IDs.
 
 ## Phase 6: Ready for
 

@@ -74,17 +74,18 @@ Tested all 10 valid-length pairs live on 2026-12-21:
 
 ## 9. Bug Candidates Observed (For Human Triage & Tracker Logging)
 
+Renumbered on 2026-12-21 before anything was logged: ordered by story, then security and routing. The former `Ñ` candidate is part of candidate 4.
+
 1. **Story 1 / wording mismatch (`S4`, `TC-US1-08`, D25):** the seats text says `"Seats available! Call now on 0800 MARSAIR to book!"` (extra `"now on"` compared with the acceptance criterion `"Seats available! Call 0800 MARSAIR to book!"`). With a promotional code, the promotional message is inserted inside the sentence, between `"Seats available!"` and `"Call now on…"` (B8). *(Corrected in T213: an earlier note here said `PICK_ALL=1` would catch this through `TC-US1-04`. It cannot: the only trip with seats departs in the past, so it never enters the trips `TC-US1-04` uses. `TC-US1-08` now checks the wording directly.)*
-2. **Story 1 / past departure (`S3`, `B4`, `TC-US1-02`, `TC-US1-03`):** In December 2026, `July` (past month) is still offered in both dropdowns and `July → December (two years from now)` reports seats available.
+2. **Story 1 / past departure (`S3`, `B4`, `TC-US1-02`, `TC-US1-03`, `TC-US1-06`):** In December 2026, `July` (past month) is still offered in both dropdowns and `July → December (two years from now)` reports seats available.
 3. **Story 2 / check-digit wraparound (`R4`, `TC-US2-01`..`04`):** Valid promotional codes whose three digits sum to `>= 10` (requiring `mod 10` wraparound, including Story 2's own example `JJ5-OPQ-320` where `5 + 3 + 2 = 10`) are rejected as `"is not valid"`. Codes with digit sum `< 10` (e.g. `AF3-FJK-418`, `AF4-FJK-318`) are accepted.
-4. **Story 2 / non-ASCII letter accepted (`R1`, `A1`, `TC-US2-12`):** `KF2-ÑVP-608` is accepted with `"Promotional code KF2-ÑVP-608 used: 20% discount!"`. *(T213: this is one symptom of the wider defect 10 in §10.)*
-5. **Story 3 / missing book-a-ticket link (`N1`, `N2`, `TC-US3-01`, `TC-US3-02`):** `"Book a ticket to the red planet now!"` is an `<h3>` heading rather than a link on Home, and does not appear at all on Results or Report-an-issue pages.
-6. **Story 3 / clipped MarsAir logo (`N3`, `C4`, `TC-US3-03`):** The `MarsAir` logo link renders at `y = -7` (clipped 7px above the top edge of the viewport, failing `isInTopLeftQuarter`).
-7. **Story 4 / return before or same month as departure (`RD1`, `B3`, `B7`, `TC-US4-03`, `TC-US4-04`, `TC-US4-06`):** Displays `"Sorry, there are no more seats available."` instead of `"Unfortunately, this schedule is not possible. Please try again."` (only positive `< 12` month intervals like `July → December` show the impossible-schedule message).
-8. **Routing / trailing slash:** `GET /JahirMedina/` returns HTTP `404` instead of serving or redirecting to `/JahirMedina`.
+4. **Story 2 / promo code format not validated (`R1`, `A1`, `A2`, `TC-US2-07`..`12`):** the app reads only the four fixed digit positions (3rd, 9th, 10th, 11th characters) and validates nothing else. It accepts lowercase letters, any letter in any script (all 8 kinds in `TC-US2-12`, so this is not an ASCII-versus-UTF-8 choice: there is no letter rule at all), symbols (`##1-@@@-102` gets 10%), digits in letter positions, wrong separators, extra characters and trailing spaces. The invalid codes that are still rejected pass only because their changed length moves the digits out of those positions. Old note on `Ñ`: `KF2-ÑVP-608` is accepted with `"Promotional code KF2-ÑVP-608 used: 20% discount!"`.
+5. **Story 2 / zero discount accepted (`A3`, `TC-US2-06`, D25):** every discount-digit-0 code is accepted and shown as `"used: 00% discount!"`. This is both a rule defect and a text defect.
+6. **Story 3 / missing book-a-ticket link (`N1`, `N2`, `TC-US3-01`, `TC-US3-02`):** `"Book a ticket to the red planet now!"` is an `<h3>` heading rather than a link on Home, and does not appear at all on Results or Report-an-issue pages.
+7. **Story 3 / clipped MarsAir logo (`N3`, `C4`, `TC-US3-03`):** The `MarsAir` logo link renders at `y = -7` (clipped 7px above the top edge of the viewport, failing `isInTopLeftQuarter`).
+8. **Story 4 / return before or same month as departure (`RD1`, `B3`, `B7`, `TC-US4-03`, `TC-US4-04`, `TC-US4-06`):** Displays `"Sorry, there are no more seats available."` instead of `"Unfortunately, this schedule is not possible. Please try again."` (only positive `< 12` month intervals like `July → December` show the impossible-schedule message).
 9. **Security / Reflected HTML Injection — XSS (`D17`, `TC-NF-04` pending seam):** Confirmed with a non-destructive markup probe (`<b>probe</b>` in `promotional_code` on a trip with seats): MarsAir echoes the unescaped input directly into the DOM as `<p class="promo_code">Sorry, code <tt><b>probe</b></tt> is not valid</p>`. (Also confirmed Story 2 `@business-risk` digit-swap forgery works live on sums `< 10`: `AF4-FJK-318` grants a `40% discount!` from `AF3-FJK-418`'s `30%` check digit.)
-10. **Story 2 / promo code format not validated (`R1`, `A1`, `A2`, `TC-US2-07`..`12`):** the app reads only the four fixed digit positions (3rd, 9th, 10th, 11th characters) and validates nothing else. It accepts lowercase letters, any letter in any script (all 8 kinds in `TC-US2-12`, so this is not an ASCII-versus-UTF-8 choice: there is no letter rule at all), symbols (`##1-@@@-102` gets 10%), digits in letter positions, wrong separators, extra characters and trailing spaces. The invalid codes that are still rejected pass only because their changed length moves the digits out of those positions.
-11. **Story 2 / zero discount accepted (`A3`, `TC-US2-06`, D25):** every discount-digit-0 code is accepted and shown as `"used: 00% discount!"`. This is both a rule defect and a text defect.
+10. **Routing / trailing slash:** `GET /JahirMedina/` returns HTTP `404` instead of serving or redirecting to `/JahirMedina`.
 
 ---
 
@@ -103,31 +104,49 @@ Run on **2026-12-21** with `mise run test:quick` (runner container, bundled Chro
 
 `PICK_ALL=1 mise run test:quick -- --grep "@TC-US1-06|@TC-US1-08|@TC-US2-0[5-9]|@TC-US2-1[0-2]"` after rebuilding the runner image: **150 tests, 76 passed, 74 failed**. Re-exploration with a read-only script the same day confirmed every observation in §1–§9 and the new candidates below.
 
-Run 2 found candidates 10 and 11, now listed in §9.
+Run 2 found candidates 4 and 5, now listed in §9.
 
-TC-US2-05 (wrong check digit) passes on every row. TC-US1-06 still passes because candidate 1 hides candidate 2 there; it should start failing once the wording is fixed.
+TC-US2-05 (wrong check digit) passes on every row. In run 2, TC-US1-06 still passed because candidate 1 hid candidate 2 there (fixed in run 3).
+
+### Run 3: review fixes A–F
+
+TC-US1-06 and TC-US1-07 now check for any part of the seats message in any wording (`showsSeatsMessage`, D25 refinement), and the registry accepts only `<case ID> › <test title>` and `<case ID>` keys (D13 refinement). `PICK_ALL=1 mise run test:quick -- --grep "@TC-US1-06|@TC-US1-07|@TC-US1-08|@TC-US3-03"`, with two temporary registry entries removed afterwards: **68 tests, 62 passed, 6 failed**.
+
+- TC-US1-06 fails only on `July → December (two years from now)`, the past departure that shows seats: candidate 2, no longer hidden. Its other rows pass.
+- TC-US1-07 passes on all 13 incomplete searches: none shows any part of the seats message.
+- Applier: the row key `TC-US1-08 › July → December (two years from now)` marked that one test only; TC-US1-06's test with the same title stayed unmarked and failed on its own. The case key `TC-US3-03` marked all 5 tests per browser.
+- The runner image rebuilt itself before the run (D4 refinement), and every evidence folder ends with its title-path hash (D14 refinement).
+
+### Run 4: full suite, every row, and exploration re-check
+
+`PICK_ALL=1 mise run demo` (empty registry): **448 tests, 168 passed, 280 failed, 0 flaky**. Every failure is an assertion against an oracle, except 10 timeouts waiting for the book link, which does not exist (candidate 6). There is no wiring or locator failure. `demo` kept `reports/history.jsonl` (2 → 3 entries), and the Allure report holds all 492 screenshots.
+
+- The per-case pattern matches the key table below, with one correction: TC-US4-06 passes on its 5 forward 5-month trips (the app shows the impossible-schedule message there) and fails on the other 21 (return before or in the departure month: candidate 8). It needs row keys, not a case key.
+- A read-only script repeated the §1–§9 checks the same day and confirmed all 10 candidates, including the `<b>probe</b>` markup rendered as a real element (candidate 9). The tracker still lists no issues.
 
 ### Registry keys (for when the bugs are logged)
 
-A case ID marks every test in the case, so a case whose rows partly pass is keyed by exact test title, covering every affected dataset row so the registry holds for any `TEST_SEED`.
+A key is `<case ID>` when every test of the case fails, or `<case ID> › <test title>` for one row (D13 refinement); a bare title is never a key, because 20 titles repeat across cases. Row keys cover every affected dataset row, so the registry holds for any `TEST_SEED`. One defect object can serve many keys.
 
 | Case | Candidate | Key |
 | --- | --- | --- |
 | `TC-US1-02`, `TC-US1-03` | 2 | case ID |
-| `TC-US1-08` | 1 | titles: `the trip with seats`, `the trip with seats and a valid promotional code`, `July → December (two years from now)` |
-| `TC-US2-01` | 3 | title: `promo "JJ5-OPQ-320"` |
-| `TC-US2-02` | 3 | titles: the 23 codes in this case with digit sum `>= 10` |
+| `TC-US1-06` | 2 | `TC-US1-06 › July → December (two years from now)` |
+| `TC-US1-08` | 1 | `TC-US1-08 › the trip with seats`, `TC-US1-08 › the trip with seats and a valid promotional code`, `TC-US1-08 › July → December (two years from now)` |
+| `TC-US2-01` | 3 | `TC-US2-01 › promo "JJ5-OPQ-320"` |
+| `TC-US2-02` | 3 | `TC-US2-02 › promo "<code>"` for each of the 23 codes in this case with digit sum `>= 10` |
 | `TC-US2-03`, `TC-US2-04` | 3 | case ID |
-| `TC-US2-06` | 11 | case ID |
-| `TC-US2-07`, `TC-US2-12` | 10 | case ID |
-| `TC-US2-08` | 10 | titles: `promo "FH7-DHU-119 "`, `promo "CB8-AQJ-109 "`, `promo "  ED5-IDA-005  "` |
-| `TC-US2-09` | 10 | titles: `promo "EK4 FZC 048"`, `promo "DP5_DHW_207"`, `promo "NP1.YFJ.629"`, `promo "WW3–RXR–159"`, `promo "XU8/SFS/109"` |
-| `TC-US2-10` | 10 | titles: `promo "PV4-UWE-1383"`, `promo "ED2-YNS-248-AT7-AGM-007"` |
-| `TC-US2-11` | 10 | titles: `promo "2H4-WSK-026"`, `promo "HU5-Q1H-319"`, `promo "S#3-PCO-519"`, `promo "000-000-000"` |
-| `TC-US3-01`, `TC-US3-02` | 5 | case ID |
-| `TC-US3-03` | 6 (logo at `y = -7` on every page, §6 corrected) | case ID |
-| `TC-US4-03`, `TC-US4-04`, `TC-US4-06` | 7 | case ID |
+| `TC-US2-06` | 5 | case ID |
+| `TC-US2-07`, `TC-US2-12` | 4 | case ID |
+| `TC-US2-08` | 4 | `TC-US2-08 › promo "FH7-DHU-119 "`, `TC-US2-08 › promo "CB8-AQJ-109 "`, `TC-US2-08 › promo "  ED5-IDA-005  "` |
+| `TC-US2-09` | 4 | `TC-US2-09 › promo "EK4 FZC 048"`, `TC-US2-09 › promo "DP5_DHW_207"`, `TC-US2-09 › promo "NP1.YFJ.629"`, `TC-US2-09 › promo "WW3–RXR–159"`, `TC-US2-09 › promo "XU8/SFS/109"` |
+| `TC-US2-10` | 4 | `TC-US2-10 › promo "PV4-UWE-1383"`, `TC-US2-10 › promo "ED2-YNS-248-AT7-AGM-007"` |
+| `TC-US2-11` | 4 | `TC-US2-11 › promo "2H4-WSK-026"`, `TC-US2-11 › promo "HU5-Q1H-319"`, `TC-US2-11 › promo "S#3-PCO-519"`, `TC-US2-11 › promo "000-000-000"` |
+| `TC-US3-01`, `TC-US3-02` | 6 | case ID |
+| `TC-US3-03` | 7 (logo at `y = -7` on every page, §6 corrected) | case ID |
+| `TC-US4-03`, `TC-US4-04` | 8 | case ID |
+| `TC-US4-06` | 8 | `TC-US4-06 › <departure> → <return> with a valid promotional code` for each of the 21 pairs whose return is before or in the departure month; its 5 forward 5-month pairs pass |
 
-Candidates 8 (trailing slash) and 9 (reflected HTML injection, pending `TC-NF-04` seam) have no running test and need no entry.
+Candidates 9 (reflected HTML injection, pending `TC-NF-04` seam) and 10 (trailing slash) have no running test and need no entry.
 
-**Blocked on the human:** the tracker (`/JahirMedina/issues`) still lists no issues, and every entry needs its tracker bug ID (Principle V). The automation never submits the report form (Principle X). Log candidates 1, 2, 3, 5, 6, 7, 10 and 11, then add one `KNOWN_DEFECTS` entry per key above and re-run the full suite with `PICK_ALL=1`; the expected result is a green run.
+**Blocked on the human:** the tracker (`/JahirMedina/issues`) still lists no issues, and every entry needs its tracker bug ID (Principle V). The automation never submits the report form (Principle X). Log candidates 1 to 8, then add one `KNOWN_DEFECTS` entry per key above and re-run the full suite with `PICK_ALL=1`; the expected result is a green run.
