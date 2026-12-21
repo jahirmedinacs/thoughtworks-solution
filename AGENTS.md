@@ -23,6 +23,9 @@ Test automation suite for MarsAir (Thoughtworks QA exercise), in TypeScript with
 | Virtual Docker network up / sanity check / fresh reset | `mise run net:up`, `mise run net:check`, `mise run container:nuke` |
 | Fast checks after an edit | `mise run agent:check` |
 | Gate before a commit | `mise run pre-commit` |
+| Sync rendered MCP/agent configs | `mise run agent:sync` |
+| Local headed Playwright MCP (no Docker) | `mise run agent:mcp` (pass flags after `--`, e.g. `-- --headless`) |
+| Session-start context & handoff status | `mise run agent:context` |
 | Spec Kit | `mise run agent:specify -- <args>` |
 
 A task that prints `is planned: specs/101-toolchain/tasks.md T<nnn>` is not built yet. Do not work around it; build that task or leave it.
@@ -60,7 +63,7 @@ Each file also belongs to a side, the engine or the target app (MarsAir); `docs/
 ## Never
 
 - Submit the application's "Report an issue" form, from a test or by hand through a tool.
-- Edit generated files: `src/data/promo-codes.dataset.json`, `mise.lock`, `.mise/locks/`, `.agents/repo-map.md`, `package-lock.json` by hand, anything under `reports/`.
+- Edit generated files: `src/data/promo-codes.dataset.json`, `mise.lock`, `.mise/locks/`, `.agents/repo-map.md`, `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`, `package-lock.json` by hand, anything under `reports/`.
 - Set `TEST_SEED` or `TEST_TODAY` in mise config.
 - Weaken a test to make it pass; register it as a known defect instead.
 - Change a spec file or a domain oracle to make wiring work: `src/fixtures/contracts.ts` is the boundary.
@@ -69,4 +72,4 @@ Each file also belongs to a side, the engine or the target app (MarsAir); `docs/
 
 ## Harness status
 
-Built: this file, the constitution, the mise tasks above, the static gates (`check:types`, `check:lint`, `check:arch`, `check:unused`, `check:trace`, `check:assertions`, `agent:check`, `pre-commit`), and the committed Tree-sitter repo map `.agents/repo-map.md` (`agent:map`). Planned in `specs/101-toolchain/tasks.md`: `check:harness` (T112), rendered per-agent configs (T121), the session, guard and verify hooks (T122-T124), the agents' `tools` container (T127) and the git hook (T128). The page layer is not wired yet (`specs/102-e2e-wiring`).
+Built: this file, the constitution, the mise tasks above, the full static gate (`check:types`, `check:lint`, `check:arch`, `check:unused`, `check:trace`, `check:assertions`, `check:harness`, `ci:static`, `agent:check`, `pre-commit`), the committed Tree-sitter repo map `.agents/repo-map.md` (`agent:map`), rendered Playwright MCP configs (`.agents/mcp.json` → `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json` via `agent:sync`), local headed Playwright MCP (`agent:mcp`), session-start context (`agent:context`), the container runner & network (`net:up`, `net:check`, `container:nuke`, `image:build`, `test:quick`), and the wired E2E page layer (`specs/102-e2e-wiring` T201–T212). Planned in `specs/101-toolchain/tasks.md`: the guard and verify hooks (T123-T124), CI workflows (T125), report merge/publish (T119, T126), the agents' `tools` container (T127) and the git hook (T128).

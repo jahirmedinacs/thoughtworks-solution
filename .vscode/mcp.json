@@ -1,0 +1,13 @@
+{
+  "servers": {
+    "playwright": {
+      "type": "stdio",
+      "command": "mise",
+      "args": [
+        "run",
+        "-q",
+        "agent:mcp"
+      ]
+    }
+  }
+}

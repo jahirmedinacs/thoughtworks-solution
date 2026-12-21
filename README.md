@@ -2,7 +2,7 @@
 
 Automated tests for MarsAir, the Thoughtworks QA exercise application, written in TypeScript with Playwright and run through mise and containers. Every expected result comes from a written baseline case or a domain oracle, and every test traces back to a user story.
 
-**Status:** the design is complete. Built so far: the toolchain foundation, the test definitions (34 baseline cases, four specs, oracles and datasets) and the traceability gate. Not built yet: the page layer, so running the tests stops each one with a "not wired yet" message by design (see `specs/102-e2e-wiring/tasks.md`).
+**Status:** the design is complete and the E2E suite is wired (`specs/102-e2e-wiring` T201–T212) with the full static gate (`mise run ci:static`), local headed Playwright MCP (`mise run agent:mcp`), and container runner (`thoughtworks-runner` on `thoughtworks-net`). Remaining: triaging the live MarsAir failures into `src/data/known-defects.ts` after human bug logging (`T213`), report merge/publish, and CI workflows.
 
 ## Quick start
 
@@ -15,10 +15,19 @@ mise run doctor              # checks Node and Playwright versions are in step
 mise run test:list           # lists the tests a run would collect, no browsers needed
 mise run check:types         # strict type check of src, tools and tests
 mise run check:trace         # every case has tests, every test names a real case
-mise tasks ls                # all 33 visible tasks, each with a one-line description
+mise tasks ls                # all 34 visible tasks, each with a one-line description
 ```
 
 Replay any run exactly: `TEST_SEED=<seed> TEST_TODAY=<yyyy-mm-dd> mise run test:list`. Run every dataset row instead of a sample: `PICK_ALL=1`.
+
+## Playwright MCP (local element exploration, no Docker)
+
+Playwright MCP (`@playwright/mcp`, pinned in `package.json`) lets you and coding agents inspect live ARIA roles, accessible names and viewport-relative CSS bounding boxes (`--snapshot-boxes`) in a **headed** local Chromium window without starting Docker.
+
+- **One-time host browser install:** `mise exec -- npx playwright install chromium` (containers already bundle browsers; only local headed MCP needs a host Chromium binary).
+- **Automatic IDE / agent connection:** `.agents/mcp.json` is the single source of truth; `mise run agent:sync` renders `.mcp.json` (Claude Code / generic MCP clients), `.vscode/mcp.json` (VS Code / Copilot / Antigravity) and `.claude/settings.json`. Each client starts the `playwright` MCP server by running `mise run -q agent:mcp`.
+- **Direct CLI launch:** `mise run agent:mcp` (headed Chromium at `1280x720`, `--isolated` in-memory profile, screenshots saved under `reports/mcp/`). Override options cleanly after `--`, e.g. `mise run agent:mcp -- --headless` or `mise run agent:mcp -- --viewport-size 390x844`.
+- **Safety rule (Constitution Principle X):** you may open the "Report an issue" page to inspect its structure, never submit its form.
 
 ## What to read first
 
@@ -72,18 +81,18 @@ Every path below exists unless it says "planned", in which case it names the tas
         - `trips.ts`: the dropdown labels, all 36 pairs and their groups, `PROMO_TRIP`.
         - `site-pages.ts`: the pages that count as "the site" and the two viewports.
         - `random.ts`: seeded randomness (`mulberry32`, `seededStream`, `sample`, `pickFrom`).
-        - `known-defects.ts`: planned (102 T212), the registry of failing tests and their bug IDs.
-    - `core/`: planned (102 T203, T204), the `@step` decorator and the evidence port.
-    - `capabilities/`: planned, page and component objects (`ui/`, 102 T206) and the HTTP layer (`api/`, 102 T214).
-    - `flows/`: planned (102 T207), business actions that never assert.
-    - `queries/`: planned (102 T208), read-only views that return domain values.
+        - `known-defects.ts`: the registry of failing tests and their logged MarsAir bug IDs (initially empty until triage in `102` T213).
+    - `core/`: `evidence.ts` (`EvidenceRecorder` port and `NullEvidenceRecorder`) and `step.ts` (`@step` decorator).
+    - `capabilities/`: role-based page/component objects and screenshot recorder (`ui/`, 102 T206); planned HTTP layer (`api/`, 102 T214).
+    - `flows/`: `SearchFlow` and `NavigationFlow` (commands decorated with `@step`, never assert).
+    - `queries/`: `SearchFormQuery`, `SearchOutcomeQuery`, `LayoutQuery`, `LocationQuery` (read-only views returning domain values).
     - `fixtures/`
         - `contracts.ts`: the only shapes a spec may use; the boundary between tests and the page layer.
-        - `base.ts`: the engine's composition root: the run context now; the evidence fixture and the known-defects applier with their tasks (102 T209, T212). Imports nothing from MarsAir.
-        - `e2e.ts`: MarsAir's composition root. Extends `base.ts`, adds the month model to `runContext`, and exports `test`, `expect` and `runContext` to the specs; until 102 T209 every fixture stops with "not wired yet".
+        - `base.ts`: the engine's composition root: `runContext`, regular `evidence` fixture, `knownDefects` option and automatic defect-marking fixture. Imports nothing from MarsAir.
+        - `e2e.ts`: MarsAir's composition root. Extends `base.ts`, wires concrete capabilities, flows, queries and `KNOWN_DEFECTS`, and exports `test`, `expect` and `runContext` to the specs.
     - `platform/`
-        - `config.ts`: the only reader of environment variables in `src/` (`BASE_URL`, `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`, `CI`).
-        - `reporters.ts`, `projects.ts`: planned (102 T210, T211), the reporter and lane composers.
+        - `config.ts`: the only reader of environment variables in `src/` (`BASE_URL`, `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`, `CI`, `PW_LANE`, `FARM_WS_URL`).
+        - `reporters.ts`, `projects.ts`: reporter composer (list, HTML, JSON, blob, Allure 3) and lane composer (bundled, farm, BrowserStack Null Object).
 - `tests/e2e/`: the four specs. They hold intent and data only, no locators.
     - `search-flow.spec.ts`: Story 1.
     - `promo-codes.spec.ts`: Story 2.
@@ -95,18 +104,21 @@ Every path below exists unless it says "planned", in which case it names the tas
     - `doctor.ts`: the version parity check.
     - `container.ts`: creates and checks `<CONTAINER_PREFIX>-net` and removes `<CONTAINER_PREFIX>-*` Docker resources.
     - `check-assertions.ts`: assertion-integrity gate (Constitution Principle I / D7).
+    - `agent-sync.ts`: renders `.mcp.json`, `.vscode/mcp.json` and `.claude/settings.json` from `.agents/mcp.json` and verifies harness sync (`check:harness`).
+    - `agent-context.ts`: prints session-start context (`mise run agent:context`) for incoming coding agents.
 - `tasks/`: mise task files, one per concern: `test.toml`, `check.toml`, `ci.toml`, `report.toml`, `container.toml`, `agent.toml`, `data.toml`. A task not built yet stops with its plan ID.
 - `mise.toml`: pinned tools, environment, settings, task includes, and the `deps` and `doctor` tasks.
 - `mise.ci.toml`, `mise.container.toml`: profiles chosen with `MISE_ENV`.
 - `mise.lock` and `.mise/locks/`: written by the first `mise install`. `mise.lock` pins every tool and points by digest to the npm-backed tools' own lockfiles under `.mise/locks/`. Commit both.
-- `playwright.config.ts`: one project for now; retries, base URL, Playwright's own capture switched off.
+- `playwright.config.ts`, `allurerc.mjs`: Playwright lane/reporter wiring and Allure 3 config (`reports/history.jsonl`).
 - `tsconfig.json`: strict mode and the path aliases.
 - `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`: static validation gates (`check:lint`, `check:arch`, `check:unused`).
-- `.agents/repo-map.md`: Tree-sitter signature map generated by `mise run agent:map`.
+- `.agents/`: `mcp.json` (canonical MCP server and protected-paths source) and `repo-map.md` (Tree-sitter signature map generated by `mise run agent:map`).
+- `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`: rendered from `.agents/mcp.json` by `mise run agent:sync`; checked by `mise run check:harness`.
 - `package.json`, `package-lock.json`: libraries pinned exactly. The lockfile is the source of the Playwright version.
 - `.gitignore`: keeps `node_modules/`, `reports/`, `mise.local.toml`, `.env` and the local `MasterDocs/` folder out of Git.
 - `Containerfile`, `.dockerignore`, `compose.yaml`: multi-stage Playwright images (`<CONTAINER_PREFIX>-runner`, `<CONTAINER_PREFIX>-farm`) and `quick`/`real` Compose profiles on `<CONTAINER_PREFIX>-net` with zero published ports.
-- Planned at the root: `tools` stage in `Containerfile` (101 T127), `allurerc.mjs` (102 T210), `.github/workflows/` (101 T125), `.agents/` sources and rendered agent configs (101 T121).
+- Planned at the root: `tools` stage in `Containerfile` (101 T127), `.github/workflows/` (101 T125).
 - `reports/`: created by runs, never committed: evidence screenshots, Allure results, HTML, JSON and blob reports.
 
 ## How the moving parts connect
@@ -166,5 +178,5 @@ Engine files never import target-app files. The known-defects registry is the on
 The constitution holds the full set; these are the ones people trip over:
 
 - Changing what a test expects needs a change to its baseline case in the same change set.
-- Generated files (`src/data/promo-codes.dataset.json`, `mise.lock`, `.mise/locks/`, `.agents/repo-map.md`, `reports/`) are rebuilt by their task, never edited by hand.
+- Generated files (`src/data/promo-codes.dataset.json`, `mise.lock`, `.mise/locks/`, `.agents/repo-map.md`, `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`, `reports/`) are rebuilt by their task, never edited by hand.
 - The application's "Report an issue" form is never submitted by automation; logging bugs stays with a person.

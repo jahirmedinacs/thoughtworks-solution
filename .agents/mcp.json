@@ -1,0 +1,19 @@
+{
+  "servers": {
+    "playwright": {
+      "command": "mise",
+      "args": ["run", "-q", "agent:mcp"]
+    }
+  },
+  "protectedPaths": [
+    "mise.lock",
+    ".mise/locks/**",
+    "package-lock.json",
+    "src/data/promo-codes.dataset.json",
+    ".agents/repo-map.md",
+    ".mcp.json",
+    ".vscode/mcp.json",
+    ".claude/settings.json",
+    "reports/**"
+  ]
+}

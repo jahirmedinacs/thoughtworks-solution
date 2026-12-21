@@ -28,7 +28,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 RUN mkdir -p /app/reports /usr/local/etc/mise /tmp/mise-cache \
-    && chown -R pwuser:pwuser /app /usr/local/share/mise /usr/local/etc/mise /tmp/mise-cache
+    && chown -R pwuser:pwuser /app /usr/local/share/mise /usr/local/etc/mise /tmp/mise-cache \
+    && chmod -R a+rX /app /usr/local/share/mise /usr/local/etc/mise \
+    && chmod 1777 /tmp/mise-cache
 
 FROM base AS runner
 ARG CONTAINER_PREFIX=thoughtworks
@@ -39,7 +41,8 @@ COPY --chown=pwuser:pwuser tools/ ./tools/
 COPY --chown=pwuser:pwuser src/ ./src/
 COPY --chown=pwuser:pwuser tests/ ./tests/
 COPY --chown=pwuser:pwuser specs/ ./specs/
-COPY --chown=pwuser:pwuser playwright.config.ts tsconfig.json eslint.config.mjs .dependency-cruiser.mjs knip.json ./
+COPY --chown=pwuser:pwuser playwright.config.ts tsconfig.json eslint.config.mjs .dependency-cruiser.mjs knip.json allurerc.mjs ./
+RUN chmod -R a+rX /app
 
 USER pwuser
 CMD ["mise", "run", "pw:test"]

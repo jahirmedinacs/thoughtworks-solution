@@ -35,10 +35,10 @@ Side and layer are separate axes: the layer says what a file does (domain, data,
 
 Engine:
 
-- Root: `mise.toml` except the `BASE_URL` and `CONTAINER_PREFIX` values, `mise.ci.toml`, `mise.container.toml`, `mise.lock`, `.mise/locks/`, `tsconfig.json`, `playwright.config.ts`, `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`, `Containerfile`, `.dockerignore`, `compose.yaml`, `package.json` except `name`, `package-lock.json`, `.gitignore`, `.agents/repo-map.md`; planned `allurerc.mjs`, `.github/workflows/`, `.agents/` sources.
+- Root: `mise.toml` except the `BASE_URL` and `CONTAINER_PREFIX` values, `mise.ci.toml`, `mise.container.toml`, `mise.lock`, `.mise/locks/`, `tsconfig.json`, `playwright.config.ts`, `allurerc.mjs`, `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`, `Containerfile`, `.dockerignore`, `compose.yaml`, `package.json` except `name`, `package-lock.json`, `.gitignore`, `.agents/mcp.json`, `.agents/repo-map.md`, `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`; planned `.github/workflows/`.
 - Governance: constitution principles I to IX and its engineering rules; `AGENTS.md` except where it names MarsAir and features 001-005; `specs/101-toolchain/`.
-- `tasks/*.toml` except `tasks/data.toml`; `tools/doctor.ts`, `tools/container.ts`, `tools/check-assertions.ts`, `tools/check-traceability.py`.
-- Code: `src/core/` (planned), `src/platform/`, `src/domain/geometry.ts`, `src/domain/text.ts`, `src/data/random.ts`, `src/fixtures/base.ts`; planned `src/capabilities/ui/screenshot-evidence.ts`, and `HttpPort` with its `APIRequestContext` adapter in `src/capabilities/api/`.
+- `tasks/*.toml` except `tasks/data.toml`; `tools/doctor.ts`, `tools/container.ts`, `tools/check-assertions.ts`, `tools/agent-sync.ts`, `tools/agent-context.ts`, `tools/check-traceability.py`.
+- Code: `src/core/`, `src/platform/`, `src/domain/geometry.ts`, `src/domain/text.ts`, `src/data/random.ts`, `src/fixtures/base.ts`, `src/capabilities/ui/screenshot-evidence.ts`; planned `HttpPort` with its `APIRequestContext` adapter in `src/capabilities/api/`.
 - Plan 102: T203, T204, T205, T210, T211, and the engine parts of T206 (screenshot recorder), T209 (`base.ts`), T212 (the applier and the `knownDefects` option) and T214 (`HttpPort` and adapter).
 
 Target app (MarsAir):

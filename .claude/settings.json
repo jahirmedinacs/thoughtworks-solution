@@ -1,0 +1,25 @@
+{
+  "enableAllProjectMcpServers": true,
+  "permissions": {
+    "deny": [
+      "Edit(mise.lock)",
+      "Write(mise.lock)",
+      "Edit(.mise/locks/**)",
+      "Write(.mise/locks/**)",
+      "Edit(package-lock.json)",
+      "Write(package-lock.json)",
+      "Edit(src/data/promo-codes.dataset.json)",
+      "Write(src/data/promo-codes.dataset.json)",
+      "Edit(.agents/repo-map.md)",
+      "Write(.agents/repo-map.md)",
+      "Edit(.mcp.json)",
+      "Write(.mcp.json)",
+      "Edit(.vscode/mcp.json)",
+      "Write(.vscode/mcp.json)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(reports/**)",
+      "Write(reports/**)"
+    ]
+  }
+}

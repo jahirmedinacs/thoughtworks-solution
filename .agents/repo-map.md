@@ -1,7 +1,18 @@
 # Directory Structure
 ```
 src/
+  capabilities/
+    ui/
+      report-issue-page.ts
+      results-page.ts
+      screenshot-evidence.ts
+      search-page.ts
+      site-header.ts
+  core/
+    evidence.ts
+    step.ts
   data/
+    known-defects.ts
     promo-codes.ts
     random.ts
     site-pages.ts
@@ -17,8 +28,18 @@ src/
     base.ts
     contracts.ts
     e2e.ts
+  flows/
+    navigation-flow.ts
+    search-flow.ts
   platform/
     config.ts
+    projects.ts
+    reporters.ts
+  queries/
+    layout-query.ts
+    location-query.ts
+    search-form-query.ts
+    search-outcome-query.ts
 tests/
   e2e/
     home-navigation.spec.ts
@@ -26,6 +47,8 @@ tests/
     return-dates.spec.ts
     search-flow.spec.ts
 tools/
+  agent-context.ts
+  agent-sync.ts
   check-assertions.ts
   container.ts
   doctor.ts
@@ -34,6 +57,480 @@ playwright.config.ts
 ```
 
 # Files
+
+## File: src/capabilities/ui/report-issue-page.ts
+```typescript
+/**
+ * MarsAir "Report an issue" page capability (specs/102-e2e-wiring T206, Constitution Principle X).
+ *
+ * Open-only by design: exposes no form-fill or submit methods so automation can never submit
+ * the shared recruiting host's issue tracker.
+ */
+import type { Page } from '@playwright/test';
+⋮----
+export interface ReportIssuePageCapability {
+  open(): Promise<void>;
+}
+⋮----
+open(): Promise<void>;
+⋮----
+export class ReportIssuePage implements ReportIssuePageCapability
+⋮----
+constructor(page: Page)
+⋮----
+async open(): Promise<void>
+```
+
+## File: src/capabilities/ui/results-page.ts
+```typescript
+/**
+ * MarsAir search results page capability (specs/102-e2e-wiring T206, exploration.md #3-#4).
+ *
+ * Reads only the results area message paragraphs via role locators (filtering out the Back link
+ * paragraph) and normalises whitespace (FR-205).
+ */
+import type { Page } from '@playwright/test';
+import type { SearchOutcome } from '@domain/search-outcome';
+import { normalizeText } from '@domain/text';
+⋮----
+export interface ResultsPageCapability {
+  readOutcome(): Promise<SearchOutcome>;
+}
+⋮----
+readOutcome(): Promise<SearchOutcome>;
+⋮----
+export class ResultsPage implements ResultsPageCapability
+⋮----
+constructor(page: Page)
+⋮----
+async readOutcome(): Promise<SearchOutcome>
+```
+
+## File: src/capabilities/ui/screenshot-evidence.ts
+```typescript
+/**
+ * Playwright screenshot EvidenceRecorder (specs/102-e2e-wiring T206, D14, D21 Engine).
+ *
+ * Writes full-page JPEGs under:
+ *   reports/evidence/<case-id>/<variant>/<project>/attempt-<n>/<NN>-<step>.jpg
+ * and attaches each screenshot to the currently open Playwright step via `step.attach(...)`,
+ * which both Playwright HTML and allure-playwright capture at step level (1 attachment per step).
+ */
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page, TestInfo } from '@playwright/test';
+import type { EvidenceRecorder, StepAttachmentTarget } from '@core/evidence';
+⋮----
+export type StepExecutor = <T>(title: string, body: (step: StepAttachmentTarget) => Promise<T>) => Promise<T>;
+⋮----
+const slug = (value: string, maxLen = 80): string =>
+⋮----
+const primaryCaseId = (tags: readonly string[]): string =>
+⋮----
+export class ScreenshotEvidenceRecorder implements EvidenceRecorder
+⋮----
+constructor(page: Page, testInfo: TestInfo, executeStep: StepExecutor)
+⋮----
+async runStep<T>(title: string, action: () => Promise<T>): Promise<T>
+⋮----
+private async capture(title: string, stepTarget: StepAttachmentTarget): Promise<void>
+⋮----
+// Never mask the original step failure if the page closed mid-action.
+```
+
+## File: src/capabilities/ui/search-page.ts
+```typescript
+/**
+ * MarsAir search (home) page capability (specs/102-e2e-wiring T206, exploration.md #1-#2).
+ *
+ * Role-based locators only. Strips the trailing slash when opening home because the live server
+ * returns HTTP 200 on `/JahirMedina` and HTTP 404 on `/JahirMedina/` (exploration.md #2).
+ */
+import type { Locator, Page } from '@playwright/test';
+import { normalizeText } from '@domain/text';
+import type { SiteHeaderCapability } from './site-header.ts';
+⋮----
+export interface SearchPageCapability {
+  readonly header: SiteHeaderCapability;
+  openHome(): Promise<void>;
+  selectDeparting(label: string): Promise<void>;
+  selectReturning(label: string): Promise<void>;
+  fillPromoCode(code: string): Promise<void>;
+  submit(): Promise<void>;
+  readFieldNames(): Promise<string[]>;
+  readDepartureOptions(): Promise<string[]>;
+  readReturnOptions(): Promise<string[]>;
+  isHome(): Promise<boolean>;
+}
+⋮----
+openHome(): Promise<void>;
+selectDeparting(label: string): Promise<void>;
+selectReturning(label: string): Promise<void>;
+fillPromoCode(code: string): Promise<void>;
+submit(): Promise<void>;
+readFieldNames(): Promise<string[]>;
+readDepartureOptions(): Promise<string[]>;
+readReturnOptions(): Promise<string[]>;
+isHome(): Promise<boolean>;
+⋮----
+export class SearchPage implements SearchPageCapability
+⋮----
+constructor(page: Page, baseUrl: string, header: SiteHeaderCapability)
+⋮----
+private get departing(): Locator
+⋮----
+private get returning(): Locator
+⋮----
+private get promoCode(): Locator
+⋮----
+private get searchButton(): Locator
+⋮----
+async openHome(): Promise<void>
+⋮----
+async selectDeparting(label: string): Promise<void>
+⋮----
+async selectReturning(label: string): Promise<void>
+⋮----
+async fillPromoCode(code: string): Promise<void>
+⋮----
+async submit(): Promise<void>
+⋮----
+async readFieldNames(): Promise<string[]>
+⋮----
+async readDepartureOptions(): Promise<string[]>
+⋮----
+async readReturnOptions(): Promise<string[]>
+⋮----
+async isHome(): Promise<boolean>
+```
+
+## File: src/capabilities/ui/site-header.ts
+```typescript
+/**
+ * Site header / global navigation component (specs/102-e2e-wiring T206, exploration.md #5-#7).
+ * Composed into page objects — no BasePage inheritance.
+ */
+import type { Locator, Page } from '@playwright/test';
+import type { Box, Viewport } from '@domain/geometry';
+⋮----
+export interface SiteHeaderCapability {
+  clickLogo(): Promise<void>;
+  clickBookLink(): Promise<void>;
+  readLayout(): Promise<{
+    readonly viewport: Viewport;
+    readonly bookLink: Box | null;
+    readonly logo: Box | null;
+    readonly reportLink: Box | null;
+  }>;
+}
+⋮----
+clickLogo(): Promise<void>;
+clickBookLink(): Promise<void>;
+readLayout(): Promise<
+⋮----
+export class SiteHeader implements SiteHeaderCapability
+⋮----
+constructor(page: Page)
+⋮----
+private get logo(): Locator
+⋮----
+private get bookLink(): Locator
+⋮----
+private get reportLink(): Locator
+⋮----
+async clickLogo(): Promise<void>
+⋮----
+async clickBookLink(): Promise<void>
+⋮----
+async readLayout(): Promise<{
+    readonly viewport: Viewport;
+    readonly bookLink: Box | null;
+    readonly logo: Box | null;
+    readonly reportLink: Box | null;
+  }>
+⋮----
+// FR-206: boxes are measured relative to the viewport with the page scrolled to the top.
+⋮----
+private async boxOf(locator: Locator): Promise<Box | null>
+```
+
+## File: src/core/evidence.ts
+```typescript
+/**
+ * Evidence port and step-runner port (specs/102-e2e-wiring T203, D14, D21 Engine).
+ *
+ * Pure TypeScript kernel: imports nothing from @playwright/test or target-app layers.
+ * Concrete adapters (Playwright test.step + JPEG screenshot capture) are wired in src/fixtures/base.ts.
+ */
+⋮----
+export interface StepAttachmentTarget {
+  attach(name: string, options: { readonly path: string; readonly contentType: string }): Promise<void>;
+}
+⋮----
+attach(name: string, options:
+⋮----
+export interface EvidenceRecorder {
+  /** Wrap an action in a named step and capture evidence inside `finally`, even if the action throws. */
+  runStep<T>(title: string, action: () => Promise<T>): Promise<T>;
+}
+⋮----
+/** Wrap an action in a named step and capture evidence inside `finally`, even if the action throws. */
+runStep<T>(title: string, action: ()
+⋮----
+/** Null Object recorder for API tests or runs without a browser page (D14, D21). */
+export class NullEvidenceRecorder implements EvidenceRecorder
+⋮----
+async runStep<T>(_title: string, action: () => Promise<T>): Promise<T>
+```
+
+## File: src/core/step.ts
+```typescript
+/**
+ * `@step` decorator for flow methods (specs/102-e2e-wiring T204, D14, D21 Engine).
+ *
+ * Wraps each decorated async flow method through the instance's injected `EvidenceRecorder`,
+ * so every flow action runs inside a named step and records screenshot evidence in `finally`
+ * (including on failure) without any `@playwright/test` import in `src/core/`.
+ */
+import type { EvidenceRecorder } from './evidence.ts';
+⋮----
+export interface HasEvidence {
+  readonly evidence: EvidenceRecorder;
+}
+⋮----
+type AsyncMethod<This, Args extends unknown[], Return> = (this: This, ...args: Args) => Promise<Return>;
+⋮----
+export function step<This extends HasEvidence, Args extends unknown[], Return>(
+  title?: string | ((...args: Args) => string),
+)
+```
+
+## File: src/data/known-defects.ts
+```typescript
+/**
+ * Known defects registry for MarsAir (specs/102-e2e-wiring T212, D13, D21 Target app).
+ *
+ * Imports nothing from src/fixtures/ (data layer may import only domain). TypeScript checks
+ * structural assignability against `KnownDefects` where src/fixtures/e2e.ts passes this
+ * registry to the engine's `knownDefects` option, so every entry requires a `bugId`.
+ *
+ * Keys are either a primary case ID (e.g. 'TC-US3-01') or an exact test title.
+ * Populate entries ONLY after a human logs the bug in MarsAir's "Report an issue" tracker.
+ */
+export type MarsAirDefect = {
+  readonly bugId: string;
+  readonly summary: string;
+};
+```
+
+## File: src/flows/navigation-flow.ts
+```typescript
+/**
+ * Navigation flow (specs/102-e2e-wiring T207, Command side — never asserts).
+ *
+ * Opens any page in the site set (C2) and clicks global navigation links.
+ * The report-an-issue page is opened read-only and never submitted (Constitution Principle X).
+ */
+import type { ReportIssuePageCapability } from '@capabilities/ui/report-issue-page';
+import type { SearchPageCapability } from '@capabilities/ui/search-page';
+import type { EvidenceRecorder } from '@core/evidence';
+import { step, type HasEvidence } from '@core/step';
+import type { TripSelection } from '@domain/trip';
+⋮----
+export type NavigableVisit =
+  | { readonly kind: 'home' }
+  | { readonly kind: 'search'; readonly trip: TripSelection; readonly promoCode?: string }
+  | { readonly kind: 'report-issue' };
+⋮----
+export type NavigablePage = { readonly name: string; readonly visit: NavigableVisit };
+⋮----
+export class NavigationFlow implements HasEvidence
+⋮----
+constructor(
+    searchPage: SearchPageCapability,
+    reportIssuePage: ReportIssuePageCapability,
+    evidence: EvidenceRecorder,
+  )
+⋮----
+async open(page: NavigablePage): Promise<void>
+⋮----
+async clickBookLink(): Promise<void>
+⋮----
+async clickLogo(): Promise<void>
+```
+
+## File: src/flows/search-flow.ts
+```typescript
+/**
+ * Search flow (specs/102-e2e-wiring T207, Command side — never asserts).
+ *
+ * Starts from the home page every time (FR-204, C3), selects both dropdown labels,
+ * enters an optional promotional code and submits. Every action is a `@step`.
+ */
+import type { SearchPageCapability } from '@capabilities/ui/search-page';
+import type { EvidenceRecorder } from '@core/evidence';
+import { step, type HasEvidence } from '@core/step';
+import type { TripSelection } from '@domain/trip';
+⋮----
+export class SearchFlow implements HasEvidence
+⋮----
+constructor(searchPage: SearchPageCapability, evidence: EvidenceRecorder)
+⋮----
+async forTrip(trip: TripSelection, options?: { readonly promoCode?: string }): Promise<void>
+```
+
+## File: src/platform/projects.ts
+```typescript
+/**
+ * Browser lane and project composer (specs/102-e2e-wiring T211, D3, D4, D21 Engine).
+ *
+ * - bundled (default): bundled Chromium (and Firefox when running the quick lane);
+ * - farm: real Chrome, real Edge and Playwright Firefox over WebSocket (`ws://farm:3000/`);
+ * - browserstack: Null Object placeholder (Constitution Principle VIII: ready for, not built for).
+ */
+import { devices, type PlaywrightTestProject } from '@playwright/test';
+import type { RunSettings } from './config.ts';
+⋮----
+export function buildProjects(settings: RunSettings): PlaywrightTestProject[]
+```
+
+## File: src/platform/reporters.ts
+```typescript
+/**
+ * Reporter composer (specs/102-e2e-wiring T210, D2, D14, D21 Engine).
+ *
+ * Writes all generated outputs under reports/:
+ * - allure-results (Allure 3 input, step-level JPEG attachments)
+ * - results.json (machine input for traceability and overview)
+ * - blob-report (sharded Playwright HTML merge input)
+ * - html-report (engineer detail report)
+ */
+import type { ReporterDescription } from '@playwright/test';
+⋮----
+export function buildReporters(): ReporterDescription[]
+```
+
+## File: src/queries/layout-query.ts
+```typescript
+/** Read-only query for header/navigation geometry (specs/102-e2e-wiring T208, CQS). */
+import type { SiteHeaderCapability } from '@capabilities/ui/site-header';
+import type { Box, Viewport } from '@domain/geometry';
+⋮----
+export type LayoutView = {
+  readonly viewport: Viewport;
+  readonly bookLink: Box | null;
+  readonly logo: Box | null;
+  readonly reportLink: Box | null;
+};
+⋮----
+export class LayoutQuery
+⋮----
+constructor(header: SiteHeaderCapability)
+⋮----
+async read(): Promise<LayoutView>
+```
+
+## File: src/queries/location-query.ts
+```typescript
+/** Read-only query checking whether the current page is the MarsAir home page (T208, C3). */
+import type { SearchPageCapability } from '@capabilities/ui/search-page';
+⋮----
+export class LocationQuery
+⋮----
+constructor(searchPage: SearchPageCapability)
+⋮----
+async isHome(): Promise<boolean>
+```
+
+## File: src/queries/search-form-query.ts
+```typescript
+/** Read-only query over the search form (specs/102-e2e-wiring T208, CQS). */
+import type { SearchPageCapability } from '@capabilities/ui/search-page';
+⋮----
+export class SearchFormQuery
+⋮----
+constructor(searchPage: SearchPageCapability)
+⋮----
+async fieldNames(): Promise<string[]>
+⋮----
+async departureOptions(): Promise<string[]>
+⋮----
+async returnOptions(): Promise<string[]>
+```
+
+## File: src/queries/search-outcome-query.ts
+```typescript
+/** Read-only query over the search results area (specs/102-e2e-wiring T208, CQS). */
+import type { ResultsPageCapability } from '@capabilities/ui/results-page';
+import type { SearchOutcome } from '@domain/search-outcome';
+⋮----
+export class SearchOutcomeQuery
+⋮----
+constructor(resultsPage: ResultsPageCapability)
+⋮----
+async read(): Promise<SearchOutcome>
+```
+
+## File: tools/agent-context.ts
+```typescript
+/**
+ * Session-start context summary for coding agents (specs/101-toolchain T122, D5, D6, D21 Engine).
+ *
+ * Prints in one command (`mise run agent:context`):
+ * - reading order & entry points;
+ * - harness sync & Tree-sitter repo-map freshness;
+ * - task completion across specs/1xx-*\/*\/tasks.md;
+ * - last run's failing TC- cases from reports/results.json (if present).
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+⋮----
+type SuiteNode = {
+  readonly specs?: ReadonlyArray<{
+    readonly title?: string;
+    readonly tags?: readonly string[];
+    readonly tests?: ReadonlyArray<{
+      readonly results?: ReadonlyArray<{ readonly status?: string }>;
+    }>;
+  }>;
+  readonly suites?: readonly SuiteNode[];
+};
+⋮----
+function checkHarnessFreshness(): string
+⋮----
+function summarizeSpecTasks(): string[]
+⋮----
+function summarizeLastRun(): string[]
+⋮----
+const walk = (node: SuiteNode): void =>
+```
+
+## File: tools/agent-sync.ts
+```typescript
+/**
+ * Renders per-agent MCP and settings files from the single source in .agents/mcp.json
+ * (specs/101-toolchain T121, D6).
+ *
+ * Engine tool (D21):
+ *   node tools/agent-sync.ts          # write .mcp.json, .vscode/mcp.json, .claude/settings.json
+ *   node tools/agent-sync.ts --check  # exit 1 if any rendered file is missing or out of sync
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+⋮----
+type McpServerSpec = {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string>>;
+};
+⋮----
+type AgentHarnessSource = {
+  readonly servers: Readonly<Record<string, McpServerSpec>>;
+  readonly protectedPaths: readonly string[];
+};
+```
 
 ## File: src/data/promo-codes.ts
 ```typescript
@@ -72,7 +569,7 @@ export const pickFrom = <T>(items: readonly T[], n: number, rand: () => number, 
 ## File: src/data/site-pages.ts
 ```typescript
 import type { TripSelection } from '@domain/trip';
-import { ALWAYS_IMPOSSIBLE_TRIP, ALWAYS_SEARCHABLE_TRIP } from './trips.ts';
+import { ALWAYS_IMPOSSIBLE_TRIP, ALWAYS_SEARCHABLE_TRIP, PROMO_TRIP } from './trips.ts';
 ⋮----
 /** How a navigation flow reaches a page. The report page is only opened, never submitted. */
 export type Visit =
@@ -133,7 +630,7 @@ export const impossibleTrips = (today: Today): TripPair[] =>
 ⋮----
 /**
  * The trip every promo-code test searches with, so only the promotional message varies.
- * TODO(explore): confirm this pair shows seats on the live app; pick another searchable pair if not.
+ * Confirmed live in specs/102-e2e-wiring/exploration.md (T202): the only valid-length pair showing seats.
  */
 ```
 
@@ -291,17 +788,37 @@ export type TripSelection = {
 ## File: src/fixtures/base.ts
 ```typescript
 /**
- * Engine composition root (D21): what every target app's suite shares, and nothing app-specific.
+ * Engine composition root (D21, specs/102-e2e-wiring T209 & T212):
+ * what every target app's suite shares, and nothing app-specific.
  *
- * A target app's fixtures file extends `test` and `runContext` from here and never creates `test`
- * from @playwright/test itself, so the engine's fixtures always apply. Arriving with their tasks:
- * the `evidence` fixture (102 T209) and the `knownDefects` option with its automatic fixture (102 T212).
+ * - Regular fixture `evidence`: instantiated only when a test asks for a flow; API fixture
+ *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
+ * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
+ *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
+ *   annotation, without importing any target-app data here (D13, D21).
  */
-import { test, expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
+import type { EvidenceRecorder } from '@core/evidence';
 import { runSettings } from '@platform/config';
 ⋮----
 /** Per-run values any spec may need at collection time, before a fixture exists. */
 export type RunContext = typeof runSettings;
+⋮----
+export type KnownDefectEntry = {
+  readonly bugId: string;
+  readonly summary?: string;
+};
+⋮----
+export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
+⋮----
+export type EngineFixtures = {
+  knownDefects: KnownDefects;
+  evidence: EvidenceRecorder;
+  applyKnownDefects: void;
+};
+⋮----
+const primaryCaseId = (tags: readonly string[]): string | undefined =>
 ```
 
 ## File: src/fixtures/contracts.ts
@@ -385,12 +902,23 @@ export type E2EFixtures = {
 ## File: src/fixtures/e2e.ts
 ```typescript
 /**
- * MarsAir composition root (walking skeleton): extends the engine's `test` and `runContext` from base.ts.
- *
- * Until 102 T209 wires real flows and queries here, every fixture fails loudly with the name of what is
- * missing, so a spec can never pass by accident.
+ * MarsAir composition root (specs/102-e2e-wiring T209 & T212):
+ * extends the engine's `test` and `runContext` from base.ts, instantiates concrete UI
+ * capabilities, flows and queries, and passes MarsAir's `KNOWN_DEFECTS` registry into the
+ * engine's `knownDefects` option.
  */
+import { ReportIssuePage } from '@capabilities/ui/report-issue-page';
+import { ResultsPage } from '@capabilities/ui/results-page';
+import { SearchPage } from '@capabilities/ui/search-page';
+import { SiteHeader } from '@capabilities/ui/site-header';
+import { KNOWN_DEFECTS } from '@data/known-defects';
 import { todayFrom, type Today } from '@domain/schedule';
+import { NavigationFlow } from '@flows/navigation-flow';
+import { SearchFlow } from '@flows/search-flow';
+import { LayoutQuery } from '@queries/layout-query';
+import { LocationQuery } from '@queries/location-query';
+import { SearchFormQuery } from '@queries/search-form-query';
+import { SearchOutcomeQuery } from '@queries/search-outcome-query';
 import {
   test as engineTest,
   expect,
@@ -401,8 +929,6 @@ import type { E2EFixtures } from './contracts.ts';
 ⋮----
 /** The engine's run context plus MarsAir's month model, which the schedule oracle judges dates against. */
 export type RunContext = EngineRunContext & { readonly today: Today };
-⋮----
-const notWiredYet = (fixture: keyof E2EFixtures) =>
 ```
 
 ## File: src/platform/config.ts
@@ -418,6 +944,8 @@ const notWiredYet = (fixture: keyof E2EFixtures) =>
 import { z } from 'zod';
 ⋮----
 process.env['TEST_TODAY'] ??= new Date().toISOString().slice(0, 10); // UTC, like most servers
+⋮----
+export type RunSettings = typeof runSettings;
 ```
 
 ## File: tests/e2e/home-navigation.spec.ts
@@ -652,11 +1180,13 @@ const rejected = (reason: RejectReason): Intent =>
 ## File: playwright.config.ts
 ```typescript
 /**
- * Walking-skeleton config. specs/102-e2e-wiring replaces the single project with the lane composer
- * (T211) and the fixed reporter with the reporter composer (T210), both in src/platform.
+ * Playwright configuration (specs/102-e2e-wiring T210-T211, D14, D16).
+ * Importing src/platform/config.ts first fixes TEST_SEED and TEST_TODAY once in the main process.
  */
-import { defineConfig, devices } from '@playwright/test';
-import { runSettings } from './src/platform/config.ts'; // fixes TEST_SEED and TEST_TODAY once, before any worker starts
+import { defineConfig } from '@playwright/test';
+import { runSettings } from './src/platform/config.ts';
+import { buildProjects } from './src/platform/projects.ts';
+import { buildReporters } from './src/platform/reporters.ts';
 ⋮----
 retries: runSettings.isCi ? 1 : 0, // D16: CI retries once, local runs never
 ⋮----

@@ -54,6 +54,8 @@ function composeEnv(prefix: string): NodeJS.ProcessEnv {
     ...process.env,
     CONTAINER_PREFIX: prefix,
     PW_VERSION: readLockedPlaywrightVersion(),
+    CONTAINER_UID: String(process.getuid?.() ?? 1001),
+    CONTAINER_GID: String(process.getgid?.() ?? 1001),
   };
 }
 

@@ -1,15 +1,65 @@
 /**
- * Engine composition root (D21): what every target app's suite shares, and nothing app-specific.
+ * Engine composition root (D21, specs/102-e2e-wiring T209 & T212):
+ * what every target app's suite shares, and nothing app-specific.
  *
- * A target app's fixtures file extends `test` and `runContext` from here and never creates `test`
- * from @playwright/test itself, so the engine's fixtures always apply. Arriving with their tasks:
- * the `evidence` fixture (102 T209) and the `knownDefects` option with its automatic fixture (102 T212).
+ * - Regular fixture `evidence`: instantiated only when a test asks for a flow; API fixture
+ *   sets override it with `NullEvidenceRecorder` so API tests never open a browser page (D14).
+ * - Option `knownDefects` + automatic fixture `applyKnownDefects`: marks tests matching a
+ *   logged bug ID as expected failures (`testInfo.fail(true, bugId)`) with an `issue`
+ *   annotation, without importing any target-app data here (D13, D21).
  */
-import { test, expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+import { ScreenshotEvidenceRecorder } from '@capabilities/ui/screenshot-evidence';
+import type { EvidenceRecorder } from '@core/evidence';
 import { runSettings } from '@platform/config';
 
 /** Per-run values any spec may need at collection time, before a fixture exists. */
 export type RunContext = typeof runSettings;
 export const runContext: RunContext = runSettings;
 
-export { test, expect };
+export type KnownDefectEntry = {
+  readonly bugId: string;
+  readonly summary?: string;
+};
+
+export type KnownDefects = Readonly<Record<string, KnownDefectEntry>>;
+
+export type EngineFixtures = {
+  knownDefects: KnownDefects;
+  evidence: EvidenceRecorder;
+  applyKnownDefects: void;
+};
+
+const primaryCaseId = (tags: readonly string[]): string | undefined => {
+  const first = tags.find((t) => /^@?TC-/.test(t));
+  return first ? first.replace(/^@/, '') : undefined;
+};
+
+export const test = base.extend<EngineFixtures>({
+  knownDefects: [{}, { option: true }],
+
+  evidence: async ({ page }, use, testInfo) => {
+    const recorder = new ScreenshotEvidenceRecorder(page, testInfo, (title, body) =>
+      base.step(title, (stepInfo) => body(stepInfo)),
+    );
+    await use(recorder);
+  },
+
+  applyKnownDefects: [
+    async ({ knownDefects }, use, testInfo) => {
+      const caseId = primaryCaseId(testInfo.tags);
+      const entry = knownDefects[testInfo.title] ?? (caseId ? knownDefects[caseId] : undefined);
+      if (entry) {
+        testInfo.annotations.push({
+          type: 'issue',
+          description: entry.summary ? `${entry.bugId}: ${entry.summary}` : entry.bugId,
+        });
+        testInfo.fail(true, entry.bugId);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

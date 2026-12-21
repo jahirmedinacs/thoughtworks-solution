@@ -41,6 +41,7 @@ export default tseslint.config(
       'MasterDocs/**',
       'eslint.config.mjs',
       '.dependency-cruiser.mjs',
+      'allurerc.mjs',
     ],
   },
   js.configs.recommended,

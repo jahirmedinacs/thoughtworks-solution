@@ -17,6 +17,8 @@ const EnvSchema = z.object({
   TEST_TODAY: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   PICK_ALL: z.enum(['0', '1']).default('0'),
   CI: z.string().optional(),
+  PW_LANE: z.enum(['bundled', 'farm', 'browserstack']).default('bundled'),
+  FARM_WS_URL: z.string().optional(),
 });
 
 const env = EnvSchema.parse(process.env);
@@ -27,4 +29,8 @@ export const runSettings = {
   pickAll: env.PICK_ALL === '1',
   todayIso: env.TEST_TODAY,
   isCi: env.CI === 'true' || env.CI === '1',
+  lane: env.PW_LANE,
+  farmWsUrl: env.FARM_WS_URL ?? 'ws://farm:3000/',
 } as const;
+
+export type RunSettings = typeof runSettings;

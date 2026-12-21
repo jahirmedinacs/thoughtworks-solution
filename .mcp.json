@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "mise",
+      "args": [
+        "run",
+        "-q",
+        "agent:mcp"
+      ]
+    }
+  }
+}

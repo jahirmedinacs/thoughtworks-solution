@@ -31,7 +31,7 @@ run = "npx knip"
 
 ["check:harness"]
 description = "Repo map and rendered agent files match their sources"
-run = "echo 'check:harness is planned: specs/101-toolchain/tasks.md T112' >&2; exit 1"
+run = "node tools/agent-sync.ts --check-harness"
 
 ["check:assertions"]
 description = "Assertion integrity: a changed expect needs a changed baseline case"

@@ -19,7 +19,7 @@ A planned mise task prints its ID from this file and exits 1 until its task here
 - [x] T109 `check:lint`: ESLint flat config with typescript-eslint and eslint-plugin-playwright; rule rejecting `test.fail()` without a bug ID; `no-restricted-imports` on `@playwright/test` with `importNames: ['test', 'expect']`, allowed only in `src/fixtures/base.ts`; type imports and helpers (`Page`, `Locator`, `TestStepInfo`, `APIRequestContext`, `defineConfig`, `devices`) stay allowed wherever the layer rules allow them
 - [x] T110 `check:arch`: dependency-cruiser rules mirroring the layer diagram in `docs/architecture.md`, plus two rules: engine files (paths listed in D21) never import target-app files; `tools/` imports only `src/domain/*` and `src/data/random.ts`, because plain Node does not read tsconfig `paths`
 - [x] T111 `check:unused`: knip
-- [ ] T112 `check:harness`: repo map and rendered agent files match their sources
+- [x] T112 `check:harness`: repo map and rendered agent files match their sources
 - [x] T113 `check:assertions`: assertion integrity, comparing changed `expect` calls with changed baseline cases against the git base
 
 ## Phase 3: Containers and lanes
@@ -38,8 +38,8 @@ A planned mise task prints its ID from this file and exits 1 until its task here
 ## Phase 5: Agent harness
 
 - [x] T120 `agent:map`: Tree-sitter signature map to `.agents/repo-map.md` with `sources` and `outputs`
-- [ ] T121 `agent:sync`: render `.mcp.json`, `.claude/settings.json`, `.vscode/mcp.json` from `.agents/`
-- [ ] T122 `agent:context`: session-start context (map freshness, active feature, task progress, last failures)
+- [x] T121 `agent:sync` and `agent:mcp`: render `.mcp.json`, `.claude/settings.json`, `.vscode/mcp.json` from `.agents/mcp.json` (`tools/agent-sync.ts`); `agent:mcp` launches local headed Chromium Playwright MCP (no Docker) with `--isolated` and `--snapshot-boxes`
+- [x] T122 `agent:context`: session-start context (map freshness, active feature, task progress, last failures)
 - [ ] T123 `agent:guard`: block protected paths and destructive commands before a tool call
 - [ ] T124 `agent:verify`: full checks plus affected tests before the agent may finish
 

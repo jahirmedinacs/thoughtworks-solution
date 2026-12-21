@@ -72,6 +72,6 @@ export const ALWAYS_IMPOSSIBLE_TRIP: TripSelection = { departing: 'July (next ye
 
 /**
  * The trip every promo-code test searches with, so only the promotional message varies.
- * TODO(explore): confirm this pair shows seats on the live app; pick another searchable pair if not.
+ * Confirmed live in specs/102-e2e-wiring/exploration.md (T202): the only valid-length pair showing seats.
  */
-export const PROMO_TRIP: TripSelection = ALWAYS_SEARCHABLE_TRIP;
+export const PROMO_TRIP: TripSelection = { departing: 'July', returning: 'December (two years from now)' };

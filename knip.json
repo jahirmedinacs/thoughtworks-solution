@@ -13,7 +13,14 @@
   "rules": {
     "duplicates": "off"
   },
+  "ignoreDependencies": [
+    "@playwright/mcp"
+  ],
+  "ignoreBinaries": [
+    "repomix"
+  ],
   "ignoreIssues": {
-    "src/domain/schedule.ts": ["exports", "types"]
+    "src/domain/schedule.ts": ["exports", "types"],
+    "src/core/evidence.ts": ["exports"]
   }
 }

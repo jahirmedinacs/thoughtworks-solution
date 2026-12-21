@@ -19,12 +19,19 @@ run = [
 ]
 
 ["agent:sync"]
-description = "Render each agent's native config files from .agents/"
-run = "echo 'agent:sync is planned: specs/101-toolchain/tasks.md T121' >&2; exit 1"
+description = "Render .mcp.json, .vscode/mcp.json and .claude/settings.json from .agents/mcp.json"
+sources = [".agents/mcp.json", "tools/agent-sync.ts"]
+outputs = [".mcp.json", ".vscode/mcp.json", ".claude/settings.json"]
+run = "node tools/agent-sync.ts"
+
+["agent:mcp"]
+description = "Start local Playwright MCP server (headed Chromium, no Docker; pass extra flags after --)"
+raw = true
+run = "mkdir -p reports/mcp && exec ./node_modules/.bin/playwright-mcp --browser chromium --isolated --snapshot-boxes --viewport-size 1280x720 --output-dir reports/mcp"
 
 ["agent:context"]
-description = "Print session-start context for the agent"
-run = "echo 'agent:context is planned: specs/101-toolchain/tasks.md T122' >&2; exit 1"
+description = "Print session-start context for the agent (harness sync, task progress, last failures)"
+run = "node tools/agent-context.ts"
 
 ["agent:guard"]
 description = "Block protected paths and destructive commands before a tool call"
