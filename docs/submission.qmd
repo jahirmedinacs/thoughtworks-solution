@@ -477,7 +477,8 @@ The tests are one part of the suite. The rest is tooling that keeps the tests, t
 - **Same result everywhere:** tool and library versions are pinned in lockfiles, and `mise run doctor` reports any drift.
 - **Repeatable runs:** the random seed and the date are fixed once per run and recorded with the tests, so a run can be replayed exactly.
 - **What is built:** the runner container, the two bundled browsers, the four story test files, the evidence and the Allure report, and every check above.
-- **What is planned:** the container with real Chrome and Edge, the CI workflows and the published report.
+- **What is partially built:** the published report: `mise run report:publish` exports the local Allure report to GitHub Pages on demand, without restoring the published history first.
+- **What is planned:** the container with real Chrome and Edge, the CI workflows and the rest of the published report.
 
 {{< pagebreak >}}
 
@@ -503,7 +504,8 @@ Where to read more:
 
 # Limits and next steps
 
-- **Not built yet:** the HTTP form-POST seam (`T214`), the real-browser lane (`T118`), the CI workflows (`T125`) and the published report (`T119`, `T126`). They are planned, with task IDs, in `specs/101-toolchain/tasks.md` and `specs/102-e2e-wiring/tasks.md`.
+- **Partially built:** the published report (`T126`): a quick export of the local Allure report to the `gh-pages` branch; restoring the published history and adding the merged reports wait for `T119` (`TODO.md`).
+- **Not built yet:** the HTTP form-POST seam (`T214`), the real-browser lane (`T118`), the CI workflows (`T125`) and the report merge (`T119`). They are planned, with task IDs, in `specs/101-toolchain/tasks.md` and `specs/102-e2e-wiring/tasks.md`.
 - **Refinements parked against scope creep (`TODO.md`):** after wiring the suite and the Allure known-defect view, I reviewed every layer against SOLID, KISS, POM and Command–Query Separation and recorded the follow-up refactors in `TODO.md` (for example, post-processing Allure's public result JSON instead of subclassing `AllureReporter`, keeping Allure's severity scale out of `src/core` and `src/data`, removing the results-heading wait from `SearchPage.submit()`, and splitting `SearchPageCapability` into narrower role interfaces alongside `T214`) rather than churning a verified baseline right before submission.
 - **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
 - **Next:** agree the answers in @sec-questions, then turn the confirmed assumptions into rules and remove their tags.
@@ -526,7 +528,7 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4, C1 to C4 to US3. Each open question is in @sec-questions. |
 | TC-US*n*-*nn* | Test Case of a user story | TC-US2-03 is test case 03 of US2. An ID is never reused. |
 | TC-NF-*nn* | Test Case for a Non-Functional requirement | TC-NF-01 is the accessibility case, deferred. |
-| D1 to D25 | Design decision, in `docs/decisions.md` | D25: customer-facing text is binding. |
+| D1 to D26 | Design decision, in `docs/decisions.md` | D25: customer-facing text is binding. |
 | Issue *n* | Issue number *n* in the application's tracker | Issue 3 is written MARSAIR-3 in the code and in the test report. |
 | T*nnn* | Task in the suite's own build plan | T118 is the planned lane with real Chrome and Edge. |
 
