@@ -33,7 +33,7 @@ Story 1 leaves the meaning of its dates and its seat data undefined, so this sui
 
 ## What the dropdowns should offer today
 
-On 21 December 2026 the model expects: `Select...`, `December`, `July (next year)`, `December (next year)`, `July (two years from now)`, `December (two years from now)`. The live app also offers `July`, which under B1 is July 2026, already past: TC-US1-02 and TC-US1-03 are expected to fail and become known defects once logged.
+On 21 December 2026 the model expects: `Select...`, `December`, `July (next year)`, `December (next year)`, `July (two years from now)`, `December (two years from now)`. The live app also offers `July`, which under B1 is July 2026, already past: TC-US1-02 and TC-US1-03 fail on it and are registered as known defect MARSAIR-2.
 
 ## Cases
 

@@ -126,7 +126,7 @@ TC-US1-06 and TC-US1-07 now check for any part of the seats message in any wordi
 - The per-case pattern matches the key table below, with one correction: TC-US4-06 passes on its 5 forward 5-month trips (the app shows the impossible-schedule message there) and fails on the other 21 (return before or in the departure month: candidate 8). It needs row keys, not a case key.
 - A read-only script repeated the §1–§9 checks the same day and confirmed all 10 candidates, including the `<b>probe</b>` markup rendered as a real element (candidate 9). The tracker still lists no issues.
 
-### Registry keys (for when the bugs are logged)
+### Registry keys (in `src/data/known-defects.ts` since run 5)
 
 A key is `<case ID>` when every test of the case fails, or `<case ID> › <test title>` for one row (D13 refinement); a bare title is never a key, because 20 titles repeat across cases. Row keys cover every affected dataset row, so the registry holds for any `TEST_SEED`. One defect object can serve many keys.
 
