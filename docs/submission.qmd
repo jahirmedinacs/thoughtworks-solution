@@ -1,6 +1,6 @@
 ---
 title: "MarsAir test exercise: submission report"
-subtitle: "Approach, issues logged, the decisions behind them, test cases, results, open questions and the architecture of the suite"
+subtitle: "Approach, issues logged, decisions and stakeholder questions, test cases and results, cross-functional scope and suite architecture"
 author: "Jahir Medina"
 date: 2026-12-21
 date-format: "D MMMM YYYY"
@@ -25,7 +25,9 @@ format:
       - Scale=0.85
     number-sections: true
     colorlinks: true
-    toc: false
+    toc: true
+    toc-depth: 2
+    toc-title: "Contents"
     include-in-header:
       text: |
         \usepackage{microtype}
@@ -37,9 +39,11 @@ format:
         \setlength{\emergencystretch}{3em}
 ---
 
+{{< pagebreak >}}
+
 # Summary
 
-This report is my complete submission for the MarsAir exercise. It can be read on its own: the issues, the test cases, the results, my questions and the design of the test suite are all described here, and the repository holds the detail.
+This report is my complete submission for the MarsAir exercise. It can be read on its own: the issues, the decisions and stakeholder questions behind them, the test cases, the results and the design of the test suite are all described here, and the repository holds the detail.
 
 - **Application under test:** <https://marsair.recruiting.thoughtworks.net/JahirMedina>
 - **Repository:** <https://github.com/jahirmedinacs/thoughtworks-solution>
@@ -62,6 +66,8 @@ The short IDs used throughout (US, TC, A, B, C, D and others) are explained in @
 6. **Known defects stay visible.** A test that fails because of a logged issue is marked as an expected failure with the issue ID. When the issue is fixed, the test passes unexpectedly and the run turns red until the mark is removed, so a fix cannot go unnoticed.
 7. **Evidence and report.** Each test step saves a screenshot. The Allure report shows them with the case and the seed. It shows a known defect as failed, never as passed: each one carries a link to its issue and the issue's severity, and is filed under "Known defects", apart from unexpected failures.
 8. **Respect for the shared host.** The automation never submits the "Report an issue" form: I logged every issue by hand. I ran no load tests and no security scanners.
+
+{{< pagebreak >}}
 
 # Issues logged
 
@@ -92,7 +98,7 @@ The stories leave several points open, so a behaviour is a defect only against a
 
 - **The acceptance criteria outrank the mockup.** Where the two disagree, the criterion's text is the expected result. The mockup says "Call now on 0800 MARSAIR"; the criterion does not.
 - **Customer-facing text is binding (decision D25).** A message about availability, promotions, discounts or dates must match its criterion word for word and in one piece. In a sale, the words shown to the customer can bind the seller, so a reworded, split or wrong message is a defect and not a matter of style.
-- **Every open point is a numbered assumption with a question.** The IDs below (A, B and C) are those assumptions; @sec-questions lists them with their questions.
+- **Every open point is a numbered assumption with a question.** The IDs below (A, B and C) are those assumptions; @sec-questions pairs each stakeholder question directly with what the tests assume today.
 
 The table shows, for each issue, the story rule it breaks and the decision that makes the behaviour a defect.
 
@@ -111,6 +117,52 @@ The table shows, for each issue, the story rule it breaks and the decision that 
 
 - **Story alone:** issue 3, and the core of issues 1, 4 and 6, follow from the story's own words. No answer from the stakeholder can change them.
 - **Decision:** issues 2, 5, 7 and 8 depend on my reading. If the stakeholder answers differently, I would re-rate or close them. This is why issue 5 is Low: whether a 0% code is valid is an open question, and a 0% discount changes nothing for the customer.
+
+{{< pagebreak >}}
+
+# Questions for the stakeholder {#sec-questions}
+
+For each open point in the four stories, the tables below keep the **question to ask the stakeholder** separate from **what the tests assume today** (and which logged issue depends on that assumption).
+
+**Story 1 — Basic search**
+
+| ID | Question for the stakeholder | What the tests assume today |
+|----|------------------------|-----------------------|
+| B1 | Which calendar year do "July" and "December" (without a suffix) mean today? | July and December of the current calendar year. |
+| B4 | Should past months be offered in the dropdowns at all? | Searchable months run from the current month to 24 months ahead; a past month is never available (Issue 2). |
+| B5 | Which flights have seats, and can a test environment control seat availability? | Availability is fixed per trip; today only one trip shows seats, and it departs in the past. |
+| B6 | What should appear when a search is submitted with a field left on "Select..."? | An incomplete search never reports seats available. |
+| B8 | Must the seats message match the criterion word for word (rather than the mockup's "Call now on"), and may another message sit inside it? | Binding text (D25): exact criterion wording in one piece, with promo text before or after (Issue 1). |
+| — | The mockup labels the second field "Arrival" while the story says "return" (the live app uses "Returning"). Which label is intended? | Matched by accessible role and name for "Returning". |
+
+**Story 2 — Promotional codes**
+
+| ID | Question for the stakeholder | What the tests assume today |
+|----|------------------------|-----------------------|
+| A1 | Are codes case-insensitive, or are non-ASCII letters ever issued? | Letters are uppercase ASCII A–Z only (Issue 4). |
+| A2 | Should spaces around a pasted code be trimmed before checking it? | Codes are matched as typed, without trimming (Issue 4). |
+| A3 | Which discounts are legitimate: is 0% rejected, and is 90% intended? | Discount digit 0 is rejected; 10% to 90% are accepted (Issue 5). |
+| A5 | Please confirm that an empty promotional code field shows no promotional message. | An empty field means no code and no promotional message. |
+| Risk | Anyone who knows the formula can forge up to 90% off, or swap two digits to turn 30% into 40%. Should codes come from an issued list with attempt limits? | Tested as written (`@business-risk`, TC-US2-04) so the rule's exposure stays visible. |
+
+**Story 3 — Link to home page**
+
+| ID | Question for the stakeholder | What the tests assume today |
+|----|------------------------|-----------------------|
+| C1 | What counts as "prominent" for "Book a ticket to the red planet now!"? | Fully visible without scrolling at desktop (1280 × 720) and phone (390 × 844) sizes (Issue 6). |
+| C2 | Does "anywhere on the site" include the results pages and the "Report an issue" page? | Includes Home, three results states and the report page (5 pages; Issue 6). |
+| C4 | How far from the corner may the MarsAir logo sit to count as "top left"? | Entirely inside the top-left quarter of the screen, with nothing clipped off-screen (Issue 7). |
+
+**Story 4 — Invalid return dates**
+
+| ID | Question for the stakeholder | What the tests assume today |
+|----|------------------------|-----------------------|
+| B2 | Is a return exactly 12 months after departure valid? | Yes ("less than 1 year" means strictly under 12 months). |
+| B3 | Should a return before, or in the same month as, departure show the "schedule is not possible" message? | Yes; showing "no more seats" there misstates availability (Issue 8). |
+| B7 | When a schedule is impossible and a promotional code was entered, which message wins? | The impossible-schedule message appears alone, with no seat or promo message (Issue 8). |
+| — | Both "two years from now" departures have no valid return in the dropdown. Should they be offered? | Flagged for discussion; both dropdowns currently share the same 24-month list. |
+
+**Assumptions that need no stakeholder question:** **A4** (only the four digit slots hold digits) follows from A1; **A6** collapses whitespace the way browsers render text; **A7** echoes an invalid code as plain text rather than live HTML markup (Issue 9); and **C3** treats the search form at the base address as the home page (Issue 10).
 
 {{< pagebreak >}}
 
@@ -194,42 +246,14 @@ Two defects hid other defects, and I changed the tests so that this cannot happe
 - **Issue 3 hid issue 4.** At first most invalid codes were rejected, so their tests passed. They were rejected only because their digits added up to 10 or more, which issue 3 rejects anyway. I rebuilt the data so that an invalid code's digits never add up to 10 or more. Issue 4 then showed in full.
 - **Issue 1 hid issue 2.** The reworded seats message was not recognised as a seats message, so "a past departure is never available" passed on a past trip that shows seats. Tests that forbid a seats message now look for any part of it, in any wording.
 
-{{< pagebreak >}}
+# Cross-functional requirements
 
-# Assumptions and questions for the stakeholder {#sec-questions}
-
-Each line is an assumption the tests rely on, with its ID, followed by the question I would ask.
-
-**Story 1, search**
-
-- **B1:** "July" and "December" without a suffix mean this calendar year. *Which month does each label mean today?*
-- **B4:** searchable months run from the current month to 24 months ahead, and a past month is never available. *Should past months be offered at all?*
-- **B5:** nothing defines which flights are sold out; only one trip shows seats today, and it departs in the past. *Which flights have seats, and can a test environment control availability?*
-- **B6:** a search with a field left on "Select..." never reports seats. *What should an incomplete search show?*
-- **B8:** the seats message is shown word for word and in one piece. *May it ever be reworded or split?* The mockup says "Call now on"; the acceptance criterion does not.
-- The mockup labels the return field "Arrival"; the story says "return". *Which label is intended?*
-
-**Story 2, promotional codes**
-
-- **A1, A2:** letters are uppercase A to Z only, and a code is matched exactly as typed. *Are codes case-insensitive? Should spaces around a pasted code be trimmed?*
-- **A3:** a discount digit of 0 is rejected. *Which discounts are legitimate? Is 90% intended?*
-- **A5:** an empty field means no code and no message. *Please confirm.*
-- **A7:** the "not valid" message shows the code exactly as typed, as plain text. *No question: it follows from the criterion.*
-- **Business risk in the rule itself:** a code is valid if it passes a public formula, so anyone can write a code for up to 90% off, and swapping two digits turns a 30% code into a 40% one. *Should valid codes come from a list of issued codes, with a limit on attempts?*
-
-**Story 3, link to home page**
-
-- **C1:** "prominent" means fully visible without scrolling, at desktop size (1280 × 720) and phone size (390 × 844). *What does prominent mean to you?*
-- **C2:** "anywhere on the site" includes the results pages and the "Report an issue" page. *Is the report page part of the site?*
-- **C3:** the home page is the search form at the application's base address. *No question.*
-- **C4:** "top left" means entirely inside the top-left quarter of the screen. *How far from the corner may the logo sit?*
-
-**Story 4, return dates**
-
-- **B2:** a return exactly 12 months after departure is valid. *Is it?*
-- **B3:** a return before, or in the same month as, the departure gets the "schedule is not possible" message. *Is that the intended message?*
-- **B7:** an impossible schedule shows its message alone, without a seat or promotion message. *Which message wins when two apply?*
-- Both "two years from now" departures have no valid return in the list. *Should the form offer departures that cannot be booked?*
+- **Cross-browser:** every run uses Chromium and Firefox, and the step screenshots of both sit side by side in the report. A lane for real Chrome and Edge is designed but not built yet.
+- **"Attractive UI":** not testable as written; a question for the stakeholder.
+- **Security:** abuse of the promotional-code field is covered by the Story 2 cases. Issue 9 was found by hand with a harmless bold tag; no script was run. Active scanning needs the host owner's permission.
+- **Accessibility and visual comparison:** deferred. On pages whose styling is broken, the results would mostly report that breakage.
+- **Performance:** deferred. The site has no API to measure, and load on a shared host is not authorised.
+- **Deferred checks stay visible:** each has a pending case that states its reason, so the report shows a decision and not a gap.
 
 {{< pagebreak >}}
 
@@ -455,21 +479,7 @@ The tests are one part of the suite. The rest is tooling that keeps the tests, t
 - **What is built:** the runner container, the two bundled browsers, the four story test files, the evidence and the Allure report, and every check above.
 - **What is planned:** the container with real Chrome and Edge, the CI workflows and the published report.
 
-# Cross-functional requirements
-
-- **Cross-browser:** every run uses Chromium and Firefox, and the step screenshots of both sit side by side in the report. A lane for real Chrome and Edge is designed but not built yet.
-- **"Attractive UI":** not testable as written; a question for the stakeholder.
-- **Security:** abuse of the promotional-code field is covered by the Story 2 cases. Issue 9 was found by hand with a harmless bold tag; no script was run. Active scanning needs the host owner's permission.
-- **Accessibility and visual comparison:** deferred. On pages whose styling is broken, the results would mostly report that breakage.
-- **Performance:** deferred. The site has no API to measure, and load on a shared host is not authorised.
-- **Deferred checks stay visible:** each has a pending case that states its reason, so the report shows a decision and not a gap.
-
-# Limits and next steps
-
-- **Not built yet:** the HTTP form-POST seam (`T214`), the real-browser lane (`T118`), the CI workflows (`T125`) and the published report (`T119`, `T126`). They are planned, with task IDs, in `specs/101-toolchain/tasks.md` and `specs/102-e2e-wiring/tasks.md`.
-- **Refinements parked against scope creep (`TODO.md`):** after wiring the suite and the Allure known-defect view, I reviewed every layer against SOLID, KISS, POM and Command–Query Separation and recorded the follow-up refactors in `TODO.md` (for example, post-processing Allure's public result JSON instead of subclassing `AllureReporter`, keeping Allure's severity scale out of `src/core` and `src/data`, removing the results-heading wait from `SearchPage.submit()`, and splitting `SearchPageCapability` into narrower role interfaces alongside `T214`) rather than churning a verified baseline right before submission.
-- **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
-- **Next:** agree the answers in @sec-questions, then turn the confirmed assumptions into rules and remove their tags.
+{{< pagebreak >}}
 
 # How to run it
 
@@ -491,6 +501,17 @@ Where to read more:
 - `src/data/known-defects.ts`: the link between failing tests and issue IDs.
 - `TODO.md`: post-submission SOLID, KISS, POM and CQS refinements and remaining planned tasks, parked to prevent scope creep.
 
+# Limits and next steps
+
+- **Not built yet:** the HTTP form-POST seam (`T214`), the real-browser lane (`T118`), the CI workflows (`T125`) and the published report (`T119`, `T126`). They are planned, with task IDs, in `specs/101-toolchain/tasks.md` and `specs/102-e2e-wiring/tasks.md`.
+- **Refinements parked against scope creep (`TODO.md`):** after wiring the suite and the Allure known-defect view, I reviewed every layer against SOLID, KISS, POM and Command–Query Separation and recorded the follow-up refactors in `TODO.md` (for example, post-processing Allure's public result JSON instead of subclassing `AllureReporter`, keeping Allure's severity scale out of `src/core` and `src/data`, removing the results-heading wait from `SearchPage.submit()`, and splitting `SearchPageCapability` into narrower role interfaces alongside `T214`) rather than churning a verified baseline right before submission.
+- **Risk in the test data:** the promotional-code tests use the only trip that shows seats. If issue 2 is fixed by removing past months, they need another trip with seats.
+- **Next:** agree the answers in @sec-questions, then turn the confirmed assumptions into rules and remove their tags.
+
+# Use of AI
+
+I used an AI coding assistant to help write and review the code and the documents. The repository's rules for it are in `AGENTS.md`: it never submits the report form and never authors a commit. I logged the issues in the tracker myself, critically reviewed the generated code against SOLID, KISS and POM (parking post-submission refactors in `TODO.md`), and recorded every design decision and its reason in `docs/decisions.md`.
+
 {{< pagebreak >}}
 
 # Names and IDs used in this report {#sec-ids}
@@ -502,7 +523,7 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | US1 to US4 | User Story | US2 is the second story of the problem definition, promotional codes. |
 | S, R, N, RD | A rule taken word for word from a story. The letter names the story's subject: **S**earch (US1), promotion **R**ules (US2), **N**avigation (US3), **R**eturn **D**ates (US4) | S1 to S5, R1 to R6, N1 to N3, RD1. R4 is the check-digit rule. |
 | Q1, Q2 | A **Q**uality requirement (non-functional) from the backstory | Q1: the site looks similar across common browsers. |
-| A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4, C1 to C4 to US3. Each has a question in @sec-questions. |
+| A, B, C | An assumption of mine, where a story is unclear | A1 to A7 belong to US2, B1 to B8 to US1 and US4, C1 to C4 to US3. Each open question is in @sec-questions. |
 | TC-US*n*-*nn* | Test Case of a user story | TC-US2-03 is test case 03 of US2. An ID is never reused. |
 | TC-NF-*nn* | Test Case for a Non-Functional requirement | TC-NF-01 is the accessibility case, deferred. |
 | D1 to D25 | Design decision, in `docs/decisions.md` | D25: customer-facing text is binding. |
@@ -521,7 +542,7 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | Term | Meaning in this report |
 |-----------|-----------------------------------|
 | Acceptance criterion | A sentence in a story that states the expected behaviour, often with the exact message to show. |
-| Assumption | My reading of a point the story leaves open, with a question for the stakeholder. |
+| Assumption | My reading of a point the story leaves open, paired with a question for the stakeholder. |
 | Test case | A written Given/When/Then description of one check. It exists before the automated test. |
 | Test | The automated check of a test case with one row of data, in one browser. |
 | Oracle | Code that computes the expected result from the story's rules, without looking at the application. |
@@ -538,7 +559,3 @@ Every rule, assumption, test case, decision and issue has a short ID, so that a 
 | mise | The tool that pins tool versions and runs every task of the suite. |
 | Allure | The tool that builds the test report, with screenshots and history. |
 | Modulo 10 | The remainder after dividing by 10. The story uses this word for the check digit: 13 modulo 10 is 3. |
-
-# Use of AI
-
-I used an AI coding assistant to help write and review the code and the documents. The repository's rules for it are in `AGENTS.md`: it never submits the report form and never authors a commit. I logged the issues in the tracker myself, critically reviewed the generated code against SOLID, KISS and POM (parking post-submission refactors in `TODO.md`), and recorded every design decision and its reason in `docs/decisions.md`.
