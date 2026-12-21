@@ -1,6 +1,6 @@
 # Feature Specification: Basic search flow
 
-**Feature**: `001-search-flow` · **Source**: MarsAir Problem Definition, story #1 · **Status**: Specified; tests written; fixtures not wired yet (`specs/102-e2e-wiring/tasks.md`)
+**Feature**: `001-search-flow` · **Source**: MarsAir Problem Definition, story #1 · **Status**: Specified; tests written and wired (`specs/102-e2e-wiring` T201–T212); live failures triaged, known-defect entries waiting for tracker bug IDs (T213)
 
 ## User story (as written)
 

@@ -1,6 +1,6 @@
 # Feature Specification: Promotional codes
 
-**Feature**: `002-promo-codes` · **Source**: MarsAir Problem Definition, story #2 · **Status**: Specified; tests written; fixtures not wired yet (`specs/102-e2e-wiring/tasks.md`)
+**Feature**: `002-promo-codes` · **Source**: MarsAir Problem Definition, story #2 · **Status**: Specified; tests written and wired (`specs/102-e2e-wiring` T201–T212); live failures triaged, known-defect entries waiting for tracker bug IDs (T213)
 
 ## User story (as written)
 

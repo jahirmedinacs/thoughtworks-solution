@@ -197,14 +197,14 @@ Every expected result comes from a baseline case or a domain oracle, never from 
 - **Interpretation:** each feature folder has an `interpretation.md` with the rules taken from the story, our numbered assumptions, and the stakeholder question each assumption raises. Tests that rest on an assumption carry `@assumption-<ID>`.
 - **Header fields:** `id`, `story`, `rules`, `assumptions`, `priority`, `status` (`active`, `pending` or `retired`), `traced_by`, `tags`; `reason` when pending, `dataset` when data-driven. One schema for every feature.
 - **Feature numbering:** 001-005 describe MarsAir (each with `spec.md`, `interpretation.md` where needed, and `cases/`); 101 and up describe the suite itself (`spec.md`, `plan.md`, `tasks.md`).
-- **Current catalogue:** 34 cases: 30 active across features 001-004 (TC-US1-01 to 07, TC-US2-01 to 13, TC-US3-01 to 04, TC-US4-01 to 06) and 4 pending in 005 (TC-NF-01 to 04); 78 tests per browser on a merge run, 210 on a nightly run.
+- **Current catalogue:** 35 cases: 31 active across features 001-004 (TC-US1-01 to 08, TC-US2-01 to 13, TC-US3-01 to 04, TC-US4-01 to 06) and 4 pending in 005 (TC-NF-01 to 04); 82 tests per browser on a merge run, 224 on a nightly run.
 - **IDs are permanent:** a retired case keeps its file and its ID is never reused.
 - **Link to code:** each test carries its case ID and story as Playwright tags. Its primary case is its first `TC-` tag; further `TC-` tags are cross-traces (the valid-length Story 4 tests also trace TC-US1-04).
 
 **Oracles and data**
 
 - Domain oracles compute the expected outcome for any input; tests compare the application’s outcome with the oracle’s.
-- Data-driven tables come from generators: every departure and return combination, valid promotional codes, wrong check digits, malformed codes.
+- Data-driven tables come from generators: every departure and return combination, valid promotional codes, wrong check digits, malformed codes. Each invalid code breaks one rule and needs no check-digit wraparound, so another defect cannot decide its result (D17).
 - UI and API tests produce the same `SearchOutcome` domain value, so both levels share one oracle and differ only in how they reach the application.
 
 **Known defects**
@@ -302,7 +302,7 @@ A coding agent gets four layers of context, one job each, plus a harness that de
 | Layer | Answers | Tool | Stays current by |
 | --- | --- | --- | --- |
 | Intent | What to build, by which rules | Spec Kit: `constitution.md`, `spec.md`, `cases/`, `plan.md` (real directory structure), `tasks.md` (exact file paths); `/speckit.analyze` before implementation | Spec Kit workflow |
-| Map | Where things are | Tree-sitter signature map of every path and exported symbol, committed to the repository | `mise run agent:map`: runs only when sources change, re-parses only changed files; CI fails if stale |
+| Map | Where things are | Tree-sitter signature map of every path and exported symbol, committed to the repository | `mise run agent:map`: runs only when sources change; its settings live in `repomix.config.json` with git-based file ordering off, so the map is a function of the sources alone (D5); `check:harness` fails if stale |
 | Query | What exactly exists | Serena MCP over language servers (`find_symbol`, `find_referencing_symbols`) | Language servers update incrementally |
 | Verify | Whether the change holds | `mise run agent:check`: types, ESLint with the Playwright plugin, dependency-cruiser; knip runs in the static gate | Runs after every edit |
 
@@ -353,4 +353,4 @@ No design question remains open; the security scope was settled by D17. Four spi
 
 ## Decisions
 
-Twenty-one decisions (D1 to D21) shape this design. Each one, with its date, rationale and later refinements, is recorded once, in `docs/decisions.md`.
+Twenty-five decisions (D1 to D25) shape this design. Each one, with its date, rationale and later refinements, is recorded once, in `docs/decisions.md`.

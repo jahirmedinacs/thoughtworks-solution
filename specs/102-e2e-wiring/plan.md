@@ -15,7 +15,7 @@ Explore the live app first and record what the contracts need, then implement on
 5. Whether "Book a ticket to the red planet now!" is a link on every page in `SITE_PAGES`.
 6. The logo: element, accessible name, link target.
 7. The "Report an issue" link: position and URL; the report page's structure, opened and never submitted.
-8. Whether `PROMO_TRIP` ("July (next year)" to "July (two years from now)") shows seats.
+8. Whether `PROMO_TRIP` ("July (next year)" to "July (two years from now)") shows seats. (T202: it did not; `PROMO_TRIP` is now "July" to "December (two years from now)".)
 9. Bug candidates seen while exploring, for the human to log in the app's tracker.
 
 ## Files to create
@@ -45,7 +45,7 @@ Dependencies to add, pinned exactly: `allure-playwright`. Browsers for local run
 - Engine and target app (D21): `base.ts` imports no MarsAir file. `e2e.ts` and `api.ts` extend `test` from `base.ts` and never import `test` or `expect` from `@playwright/test` themselves, so the engine's fixtures always apply.
 - `SearchFlow` and `NavigationFlow` receive the `EvidenceRecorder` by injection from the `evidence` fixture; `@step` reads it from the instance. `evidence` is a regular fixture, not an automatic one, so a test that uses no flow never opens a page; `api.ts` overrides it with `NullEvidenceRecorder`.
 - The evidence path uses the test's primary case ID: its first `TC-` tag in declaration order; other `TC-` tags are cross-traces.
-- `BASE_URL` ends with `/JahirMedina/`; navigate with relative paths without a leading slash (`page.goto('')`), because a leading slash, or a base without the trailing slash, leaves the candidate's instance. T201 confirms the server accepts the trailing slash.
+- `BASE_URL` ends with `/JahirMedina/`; navigate with relative paths without a leading slash (`page.goto('')`), because a leading slash, or a base without the trailing slash, leaves the candidate's instance. T201 found that the server answers `404` for the home page with the trailing slash, so the home page is opened with it stripped (exploration §2).
 - The known-defects fixture (automatic, in `base.ts`) reads the `knownDefects` option, calls `testInfo.fail(true, bugId)` and adds an `issue` annotation; spec files never call `test.fail()` directly.
 - The type of the `knownDefects` option, which requires a bug ID for every entry, is declared in `src/fixtures/base.ts`. `src/data/known-defects.ts` imports nothing from `src/fixtures/` (data may import only domain). TypeScript checks the registry structurally where `e2e.ts` sets the option, so an entry without a bug ID fails `check:types`.
 
