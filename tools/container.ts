@@ -6,7 +6,7 @@
  * package-lock.json, and never touches Docker resources outside that prefix.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 
 const LABEL_KEY = 'com.suite.prefix';
 const PREFIX_PATTERN = /^[a-z0-9][a-z0-9_-]{1,39}$/;
@@ -223,13 +223,28 @@ function farmVersions(prefix: string): void {
   if (code !== 0) process.exit(code);
 }
 
-function runInRunner(prefix: string, cmdArgs: readonly string[]): void {
+function runInRunner(prefix: string, cmdArgs: readonly string[]): number {
   mkdirSync('reports', { recursive: true });
   upNetwork(prefix);
   const env = composeEnv(prefix);
   const args = ['compose', '--profile', 'quick', 'run', '--rm', 'runner', ...cmdArgs];
-  const code = dockerStream(args, env);
-  if (code !== 0) process.exit(code);
+  return dockerStream(args, env);
+}
+
+function runDemo(prefix: string, extraArgs: readonly string[]): void {
+  rmSync('reports', { recursive: true, force: true });
+  mkdirSync('reports', { recursive: true });
+  const testCode = runInRunner(prefix, ['mise', 'run', 'pw:test', ...(extraArgs.length > 0 ? ['--', ...extraArgs] : [])]);
+  spawnSync('mise', ['run', 'report:allure'], { stdio: 'inherit' });
+  console.log(`demo: finished (exit ${testCode}). Open Allure report with: mise run report:open`);
+  if (testCode !== 0) process.exit(testCode);
+}
+
+function runCleanDemo(prefix: string, extraArgs: readonly string[]): void {
+  nukePrefix(prefix);
+  upNetwork(prefix);
+  buildImages(prefix, ['runner']);
+  runDemo(prefix, extraArgs);
 }
 
 function nukePrefix(prefix: string): void {
@@ -346,16 +361,28 @@ switch (action) {
   case 'farm:versions':
     farmVersions(prefix);
     break;
-  case 'test:quick':
-    runInRunner(prefix, ['mise', 'run', 'pw:test', ...(rest.length > 0 ? ['--', ...rest] : [])]);
+  case 'test:quick': {
+    const code = runInRunner(prefix, ['mise', 'run', 'pw:test', ...(rest.length > 0 ? ['--', ...rest] : [])]);
+    if (code !== 0) process.exit(code);
     break;
-  case 'runner:exec':
-    runInRunner(prefix, rest);
+  }
+  case 'demo':
+    runDemo(prefix, rest);
     break;
+  case 'demo:clean':
+    runCleanDemo(prefix, rest);
+    break;
+  case 'runner:exec': {
+    const code = runInRunner(prefix, rest);
+    if (code !== 0) process.exit(code);
+    break;
+  }
   case 'nuke':
     nukePrefix(prefix);
     break;
   default:
-    console.error('Usage: node tools/container.ts <net:up|net:check|build|farm:up|farm:down|farm:versions|test:quick|runner:exec|nuke>');
+    console.error(
+      'Usage: node tools/container.ts <net:up|net:check|build|farm:up|farm:down|farm:versions|test:quick|demo|demo:clean|runner:exec|nuke>',
+    );
     process.exit(1);
 }

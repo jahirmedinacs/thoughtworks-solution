@@ -1,3 +1,21 @@
+["report:allure"]
+description = "Generate Allure 3 report in reports/allure-report from reports/allure-results and print evidence parity"
+run = """
+if [ ! -d reports/allure-results ]; then
+  echo "reports/allure-results not found (run: mise run demo or mise run test:quick)" >&2
+  exit 1
+fi
+allure generate --config allurerc.mjs --clean reports/allure-results
+ev=$(find reports/evidence -name '*.jpg' 2>/dev/null | wc -l)
+al=$(find reports/allure-results \\( -name '*-attachment.jpg' -o -name '*-attachment.jpeg' \\) 2>/dev/null | wc -l)
+echo "report:allure: generated reports/allure-report (evidence JPEGs=$ev, allure image attachments=$al)"
+"""
+
+["report:open"]
+description = "Generate and open the Allure 3 report in the default browser on 127.0.0.1"
+depends = ["report:allure"]
+run = "allure open --config allurerc.mjs --host 127.0.0.1 reports/allure-report"
+
 ["report:merge"]
 description = "Merge shard results, traceability gate, overview, Allure 3 report, evidence linkage check"
 run = "echo 'report:merge is planned: specs/101-toolchain/tasks.md T119' >&2; exit 1"

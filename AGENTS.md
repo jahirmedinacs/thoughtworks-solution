@@ -21,6 +21,8 @@ Test automation suite for MarsAir (Thoughtworks QA exercise), in TypeScript with
 | List the tests a run would collect | `mise run test:list` (honours `TEST_SEED`, `TEST_TODAY`, `PICK_ALL`) |
 | Regenerate the promo-code dataset | `mise run data:promo` |
 | Virtual Docker network up / sanity check / fresh reset | `mise run net:up`, `mise run net:check`, `mise run container:nuke` |
+| Blank-state container demo / full nuke-and-rebuild demo | `mise run demo`, `mise run demo:clean` |
+| Generate / open Allure 3 report | `mise run report:allure`, `mise run report:open` |
 | Fast checks after an edit | `mise run agent:check` |
 | Gate before a commit | `mise run pre-commit` |
 | Sync rendered MCP/agent configs | `mise run agent:sync` |

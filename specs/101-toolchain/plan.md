@@ -36,10 +36,10 @@ mise.ci.toml            MISE_ENV=ci: CI=true
 mise.container.toml     MISE_ENV=container: disable_tools = ["node"]
 mise.lock               exact tool versions (written by mise install)
 .mise/locks/            npm-backed tools' dependency locks (written by mise install)
-tasks/test.toml         test:list, test:quick, test:real, test:nightly, pw:test
+tasks/test.toml         test:list, test:quick, test:real, test:nightly, demo, demo:clean, pw:test
 tasks/check.toml        check:types, check:trace, check:lint, check:arch, check:unused, check:harness, check:assertions
 tasks/ci.toml           ci:static, ci:merge, pre-commit
-tasks/report.toml       report:merge, report:publish
+tasks/report.toml       report:allure, report:open, report:merge, report:publish
 tasks/container.toml    net:up, net:check, container:nuke, image:build, farm:up, farm:down, farm:versions
 tasks/agent.toml        agent:specify, agent:check, agent:map, agent:sync, agent:mcp, agent:context, agent:guard, agent:verify
 tasks/data.toml         data:promo

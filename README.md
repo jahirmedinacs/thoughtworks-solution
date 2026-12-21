@@ -15,7 +15,7 @@ mise run doctor              # checks Node and Playwright versions are in step
 mise run test:list           # lists the tests a run would collect, no browsers needed
 mise run check:types         # strict type check of src, tools and tests
 mise run check:trace         # every case has tests, every test names a real case
-mise tasks ls                # all 34 visible tasks, each with a one-line description
+mise tasks ls                # all 38 visible tasks, each with a one-line description
 ```
 
 Replay any run exactly: `TEST_SEED=<seed> TEST_TODAY=<yyyy-mm-dd> mise run test:list`. Run every dataset row instead of a sample: `PICK_ALL=1`.

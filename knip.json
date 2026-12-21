@@ -17,7 +17,8 @@
     "@playwright/mcp"
   ],
   "ignoreBinaries": [
-    "repomix"
+    "repomix",
+    "mise"
   ],
   "ignoreIssues": {
     "src/domain/schedule.ts": ["exports", "types"],
