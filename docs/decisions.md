@@ -35,7 +35,7 @@ Side and layer are separate axes: the layer says what a file does (domain, data,
 
 Engine:
 
-- Root: `mise.toml` except the `BASE_URL` and `CONTAINER_PREFIX` values, `mise.ci.toml`, `mise.container.toml`, `mise.lock`, `.mise/locks/`, `tsconfig.json`, `playwright.config.ts`, `allurerc.mjs`, `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`, `Containerfile`, `.dockerignore`, `compose.yaml`, `package.json` except `name`, `package-lock.json`, `.gitignore`, `.agents/mcp.json`, `.agents/repo-map.md`, `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`; planned `.github/workflows/`.
+- Root: `mise.toml` except the `BASE_URL` and `CONTAINER_PREFIX` values, `mise.ci.toml`, `mise.container.toml`, `mise.lock`, `.mise/locks/`, `tsconfig.json`, `playwright.config.ts`, `allurerc.mjs`, `eslint.config.mjs`, `.dependency-cruiser.mjs`, `knip.json`, `Containerfile`, `.dockerignore`, `compose.yaml`, `package.json` except `name`, `package-lock.json`, `.gitignore`, `.agents/mcp.json`, `.agents/repo-map.md`, `repomix.config.json`, `.mcp.json`, `.vscode/mcp.json`, `.claude/settings.json`; planned `.github/workflows/`.
 - Governance: constitution principles I to IX and its engineering rules; `AGENTS.md` except where it names MarsAir and features 001-005; `specs/101-toolchain/`.
 - `tasks/*.toml` except `tasks/data.toml`; `tools/doctor.ts`, `tools/container.ts`, `tools/check-assertions.ts`, `tools/agent-sync.ts`, `tools/agent-context.ts`, `tools/check-traceability.py`.
 - Code: `src/core/`, `src/platform/`, `src/domain/geometry.ts`, `src/domain/text.ts`, `src/data/random.ts`, `src/fixtures/base.ts`, `src/capabilities/ui/screenshot-evidence.ts`; planned `HttpPort` with its `APIRequestContext` adapter in `src/capabilities/api/`.
@@ -53,6 +53,7 @@ The one place where data crosses from the target app into the engine is the know
 ## Refinements to earlier decisions
 
 - **D5:** `agent:check` runs the fast subset (types, lint, layer rules); unused-code detection (knip) runs in the static gate.
+- **D5, repo map (2026-12-21):** the map must be a function of its sources only. Repomix ordered files by git change frequency, so the map drifted with history while mise, which tracks only the sources, kept skipping `agent:map`. Every repomix setting now lives in `repomix.config.json` with `output.git.sortByChanges: false`, and both `agent:map` and `check:harness` read it, so the settings are written once (principle II).
 - **D8:** the case header is `id`, `story`, `rules`, `assumptions`, `priority`, `status`, `traced_by`, `tags`, plus `reason` when pending and `dataset` when data-driven.
 - **D11:** the pull-request farm smoke test was dropped with pull-request triggers; the farm is rebuilt on any merge that changes the lockfile, Containerfile or Compose file.
 - **D13:** the mechanism is a known-defects registry (`src/data/known-defects.ts`, bug ID required by type) read by an automatic fixture that calls `testInfo.fail()`, so data-driven specs stay free of conditionals.

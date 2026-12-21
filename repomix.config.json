@@ -1,0 +1,13 @@
+{
+  "$schema": "https://repomix.com/schemas/1.19.0/schema.json",
+  "include": ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "playwright.config.ts"],
+  "output": {
+    "filePath": ".agents/repo-map.md",
+    "style": "markdown",
+    "compress": true,
+    "fileSummary": false,
+    "git": {
+      "sortByChanges": false
+    }
+  }
+}

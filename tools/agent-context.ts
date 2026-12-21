@@ -90,4 +90,15 @@ console.log('Progress:');
 for (const line of summarizeSpecTasks()) console.log(line);
 console.log('Last test results:');
 for (const line of summarizeLastRun()) console.log(line);
-console.log('Active handoff: specs/102-e2e-wiring/exploration.md (9 live bug candidates) -> T213 src/data/known-defects.ts');
+/** Counts the numbered entries of the handoff's bug-candidate list (the section titled "Bug Candidates"). */
+function countBugCandidates(path: string): number | null {
+  if (!existsSync(path)) return null;
+  const section = readFileSync(path, 'utf8').split(/^## /m).find((s) => /^\d+\. Bug Candidates/.test(s));
+  return section ? [...section.matchAll(/^\d+\. \*\*/gm)].length : null;
+}
+
+const HANDOFF = 'specs/102-e2e-wiring/exploration.md';
+const candidates = countBugCandidates(HANDOFF);
+console.log(
+  `Active handoff: ${HANDOFF} (${candidates ?? 'no'} live bug candidates) -> T213 src/data/known-defects.ts`,
+);

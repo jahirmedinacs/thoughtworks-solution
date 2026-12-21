@@ -5,6 +5,7 @@
  * Engine tool (D21):
  *   node tools/agent-sync.ts          # write .mcp.json, .vscode/mcp.json, .claude/settings.json
  *   node tools/agent-sync.ts --check  # exit 1 if any rendered file is missing or out of sync
+ *   node tools/agent-sync.ts --check-harness  # also compare .agents/repo-map.md with repomix.config.json's output
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -68,20 +69,11 @@ if (checkOnly) {
       drifted.push(`${REPO_MAP_PATH} (missing; run: mise run agent:map)`);
     } else {
       const currentMap = readFileSync(REPO_MAP_PATH, 'utf8');
-      const expectedMap = execFileSync(
-        'repomix',
-        [
-          '--compress',
-          '--style',
-          'markdown',
-          '--no-file-summary',
-          '--quiet',
-          '--include',
-          'src/**/*.ts,tests/**/*.ts,tools/**/*.ts,playwright.config.ts',
-          '--stdout',
-        ],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-      );
+      // Same settings as agent:map: both read repomix.config.json, only the destination differs.
+      const expectedMap = execFileSync('repomix', ['--quiet', '--stdout'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
       if (currentMap !== expectedMap) {
         drifted.push(`${REPO_MAP_PATH} (stale; run: mise run agent:map)`);
       }

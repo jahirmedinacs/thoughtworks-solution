@@ -11,12 +11,11 @@ run = "echo 'agent checks passed'"
 
 ["agent:map"]
 description = "Regenerate the Tree-sitter signature map in .agents/repo-map.md"
-sources = ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "playwright.config.ts"]
+# Every repomix setting lives in repomix.config.json, shared with check:harness (tools/agent-sync.ts).
+# Git-based file ordering is off there, so the map depends only on these sources.
+sources = ["src/**/*.ts", "tests/**/*.ts", "tools/**/*.ts", "playwright.config.ts", "repomix.config.json"]
 outputs = [".agents/repo-map.md"]
-run = [
-  "mkdir -p .agents",
-  "repomix --compress --style markdown --no-file-summary --quiet --include \"src/**/*.ts,tests/**/*.ts,tools/**/*.ts,playwright.config.ts\" --output .agents/repo-map.md",
-]
+run = ["mkdir -p .agents", "repomix --quiet"]
 
 ["agent:sync"]
 description = "Render .mcp.json, .vscode/mcp.json and .claude/settings.json from .agents/mcp.json"
